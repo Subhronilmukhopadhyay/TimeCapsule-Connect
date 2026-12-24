@@ -7,11 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
+> **Upgrading:** run `npm install` in `Client/`. Two fonts were added and
+> `lottie-react` was removed.
+>
+> Deploy the client and the server together: lists are now sent a page at a time,
+> and locking a capsule needs a choice of who can open it. Capsules of older
+> versions are updated by themselves when the server starts; until that is done
+> they are missing from Explore and from search. Run `npm run migrate` in
+> `server/` to make searching for people quick. It adds the `pg_trgm` extension
+> and an index, and can be run before or after deploying.
+
+### Changed
+
+- A new, colourful look for every page. Before signing in there are photos of
+  families, dogs and celebrations; their sources are listed in
+  [`CREDITS.md`](Client/src/assets/photos/CREDITS.md).
+- The landing page says what the app does today: drafts are private, whoever
+  locks a capsule chooses who can open it, and each file can have 2 GB.
+- The Security page describes only what the app does, and says where its
+  protection ends. Problems are now reported through GitHub Issues, because the
+  domain of the old email address does not exist.
+- Lists and search stay quick with millions of capsules. The server only reads the
+  capsules it shows, and longer lists load while scrolling.
+- Search looks at titles, places and names of people, by the beginnings of words:
+  "birth" finds "Birthday", but "day" no longer does.
+- Explore shows what opens within three days. Capsules near you moved to "Here".
+- The side panels of the editor open as drawers on screens up to 1240 px wide,
+  so that the page keeps its full width.
+- The toolbar of a picture stays in sight while a tall picture is scrolled, and
+  fits on phones.
+- The dark mode of the reading page is easier to read, and printing always uses
+  the light page.
+
 ### Added
 
+- "Here": the capsules tied to the place where you are, your own and other
+  people's, within 500 m or 10 km, opened or still locked.
+- Locking a capsule asks who can open it: everyone who is signed in, or only you
+  and your collaborators. Others cannot find a private capsule. Capsules locked
+  before this stay for everyone.
+- A page for every person with the capsules they have opened for everyone.
+- Buttons to read a capsule and, for those who may change it, to write in it.
 - Removing a picture, video, audio clip or file from a capsule also moves it to
   the trash in Google Drive, unless another capsule still uses it. Undo brings
   it back. Uploads that were never saved are cleaned up after about an hour.
+- Ideas for a first capsule on an empty dashboard. Choosing one opens the editor
+  with its title filled in.
+- A countdown on the page of a locked capsule, and on its card a bar that shows
+  how much of the wait is over.
+- Filters on "My capsules" and "Shared with me", quick choices for the unlock
+  date, more text colours, and a button that shows the password while typing.
+- A navigation bar at the bottom of the dashboard on phones.
 
 ## [2.0.0] - 2026-12-24
 
@@ -191,6 +239,7 @@ Beta release.
 
 Initial alpha.
 
+[2.1.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.0.0...v1.1.0
