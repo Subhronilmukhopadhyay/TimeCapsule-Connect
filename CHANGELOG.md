@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> **Upgrading:** run `npm run migrate` in `server/`. It can be run before or
+> after deploying.
+
+### Fixed
+
+- Signing in with Google for the first time no longer fails on databases that
+  require a phone number or a date of birth, which Google does not provide.
+  Signing up without a phone number works there too.
+
 ## [2.1.0] - 2026-12-24
 
 > **Upgrading:** run `npm install` in `Client/`. Two fonts were added and
