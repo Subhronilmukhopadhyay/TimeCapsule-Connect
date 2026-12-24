@@ -37,14 +37,21 @@ export function authenticatedLoader(loader) {
   };
 }
 
+/**
+ * How long a public page waits to learn if someone is signed in. The server can
+ * take a minute to wake up, and until then visitors and search engines would
+ * only see an empty page.
+ */
+const SIGNED_IN_CHECK_MS = 4000;
+
 export function redirectIfAuthenticatedLoader() {
   return async () => {
     try {
-      const { data } = await api.get('/me'); // If authenticated
+      const { data } = await api.get('/me', { timeout: SIGNED_IN_CHECK_MS }); // If authenticated
       hydrateAuthState(data);
       return redirect('/dashboard');
     } catch {
-      return null; // Not authenticated, proceed to route
+      return null; // Not authenticated, or no answer in time: proceed to route
     }
   };
 }

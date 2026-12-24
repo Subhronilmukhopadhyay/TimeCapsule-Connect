@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import {
   createBrowserRouter,
   Navigate,
@@ -8,6 +8,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { authenticatedLoader, redirectIfAuthenticatedLoader } from './services/authenticatedLoader';
+import { showPageMeta } from './services/page-meta';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -42,6 +43,8 @@ const Pages = () => {
     // Only another page counts, not a search or a filter on the same one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  useEffect(() => showPageMeta(pathname), [pathname]);
 
   return <Outlet />;
 };
