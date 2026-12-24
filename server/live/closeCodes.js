@@ -6,6 +6,6 @@ export const CLOSE = {
   /** Live editing was turned off, or restarted since the browser opened the capsule. */
   ended: 4409,
   locked: 4423,
-  /** The server is restarting; browsers reconnect by themselves. */
+  /** The server is restarting, or a password was changed; browsers reconnect by themselves. */
   restarting: 1012,
 };

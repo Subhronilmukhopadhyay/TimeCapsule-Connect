@@ -12,9 +12,9 @@ const blocks = [
 ];
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-test('creating a capsule keeps every layout field', () => {
+test('creating a capsule keeps every layout field', async () => {
   const capsule = new Capsule({ _id: 'x', title: 't', owner: 1, content: blocks });
-  assert.equal(capsule.validateSync(), undefined);
+  await capsule.validate();
   assert.deepEqual(plain(capsule.toObject().content), blocks);
 });
 

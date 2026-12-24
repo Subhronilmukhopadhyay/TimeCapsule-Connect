@@ -82,6 +82,32 @@ test('is tried again when Drive could not be reached', async () => {
   assert.equal(world.queue.size, 0);
 });
 
+test('files of capsules that are about to be deleted go to the trash once those are gone', async () => {
+  const { world, media, save } = setup();
+  await save('mine', [image('a'), image('shared')]);
+  await save('also mine', [image('b')]);
+  await save('not mine', [image('shared')]);
+  for (const name of ['mine', 'also mine']) await media.aboutToDelete(world.capsules[name]);
+  await media.sweep();
+  assert.deepEqual([...world.trash], [], 'nothing happens while they are still there');
+
+  delete world.capsules.mine;
+  delete world.capsules['also mine'];
+  for (const id of world.queue.keys()) world.queue.set(id, new Date(0));
+  await media.sweep();
+  assert.deepEqual([...world.trash].sort(), ['a', 'b'], 'a file somebody else uses stays');
+  assert.equal(world.queue.size, 0);
+});
+
+test('files stay when deleting the capsules did not work', async () => {
+  const { world, media, save } = setup();
+  await save('mine', [image('a')]);
+  await media.aboutToDelete(world.capsules.mine);
+  world.queue.set('a', new Date(0));
+  await media.sweep();
+  assert.deepEqual([...world.trash], []);
+});
+
 test('an upload that is never saved goes to the trash later, not right away', async () => {
   const { world, media } = setup();
   await media.uploaded(url('a'));

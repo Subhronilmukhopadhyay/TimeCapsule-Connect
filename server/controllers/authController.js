@@ -82,7 +82,7 @@ export const loginUser = async (req, res) => {
     // Accounts created through Google have no password to compare against.
     if (!user.password) {
       return res.status(401).json({
-        error: 'This account uses Google sign-in. Use "Continue with Google" to log in.',
+        error: 'This account uses Google sign-in. Use "Continue with Google" to log in. You can set a password in Settings afterwards.',
       });
     }
 

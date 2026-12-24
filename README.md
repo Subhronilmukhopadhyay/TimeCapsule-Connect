@@ -74,7 +74,7 @@ TimeCapsule Connect brings the nostalgic concept of time capsules into the digit
 
 Ensure you have the following installed:
 
-- **Node.js** (v16 or higher)
+- **Node.js** (20.19 to 22)
 - **MongoDB**
 - **npm** or **yarn**
 
@@ -151,11 +151,13 @@ the previous release — do it before deploying.
 
 Signing in with Google using an email address that already has a
 password account **links the two** rather than creating a second account, so
-existing capsules stay accessible either way.
+existing capsules stay accessible. The password is removed at that moment and
+its sessions end, because signing up does not check that the address belongs to
+the person who typed it. A new password can be set in Settings.
 
-> **Node version:** use Node 18–22. On Node 24+ the `jsonwebtoken` dependency
-> fails to load, because its transitive `buffer-equal-constant-time` package
-> relies on `SlowBuffer`, which Node removed.
+> **Node version:** use Node 20.19–22. The MongoDB driver needs at least 20.19.
+> On Node 24+ the `jsonwebtoken` dependency fails to load, because its transitive
+> `buffer-equal-constant-time` package relies on `SlowBuffer`, which Node removed.
 
 4. **Run the Development client**
 

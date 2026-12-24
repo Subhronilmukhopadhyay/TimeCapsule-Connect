@@ -5,6 +5,7 @@ import AuthLayout from "../components/Auth/AuthLayout";
 import GoogleButton from "../components/Auth/GoogleButton";
 import InputField from "../components/Form/form";
 import { loginHandleSubmit } from "../services/loginHandleSubmit";
+import { returnPath, returnQuery } from "../services/return-path";
 import { useDispatch } from "react-redux";
 import { login as authLogin } from "../store/slices/authSlice";
 import family from "../assets/photos/family-retriever.webp";
@@ -30,6 +31,7 @@ function Login() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
+  const next = returnPath(searchParams);
 
   // The OAuth callback sends failures back here as ?error=...
   useEffect(() => {
@@ -52,12 +54,12 @@ function Login() {
       return;
     }
     dispatch(authLogin({ userData: result.user }));
-    navigate("/dashboard");
+    navigate(next);
   };
 
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to continue your journey through time." photo={PHOTO}>
-      <GoogleButton />
+      <GoogleButton next={next} />
       {oauthError && (
         <p className={`${styles.error} ${styles.oauthError}`} role="alert">
           <CircleAlert size={20} aria-hidden="true" /> {oauthError}
@@ -94,7 +96,7 @@ function Login() {
       </form>
 
       <p className={styles.other}>
-        Don&apos;t have an account? <Link to="/register">Sign up</Link>
+        Don&apos;t have an account? <Link to={`/register${returnQuery(next)}`}>Sign up</Link>
       </p>
       <p className={styles.policy}>
         By continuing, you agree to our <Link to="/privacy-policy">Privacy Policy</Link> and{" "}

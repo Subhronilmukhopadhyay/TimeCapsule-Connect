@@ -34,7 +34,7 @@ const faqs = [
   {
     question: 'What if I signed up with email and now want to use Google?',
     answer:
-      'Sign in with Google using the same email address and the two are linked automatically: same account, same capsules, either sign-in method from then on.',
+      'Sign in with Google using the same email address and the two are linked automatically: same account, same capsules. Your old password stops working then, because we never checked whose email address it was. You can set a new one in Settings.',
   },
 ];
 

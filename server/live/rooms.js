@@ -61,6 +61,14 @@ export const createRooms = ({ store, onPresence = async () => {}, timing = TIMIN
     if (room) await action(room);
   };
 
+  const everyRoom = (action) =>
+    Promise.all(
+      [...rooms.values()].map(async (pending) => {
+        const room = await pending.catch(() => null);
+        if (room) await action(room);
+      })
+    );
+
   return {
     open,
     join,
@@ -74,10 +82,9 @@ export const createRooms = ({ store, onPresence = async () => {}, timing = TIMIN
       }),
     /** Tells the browsers that the activity list has something new. */
     announceActivity: (id) => withRoom(id, (room) => room.announce({ activityAt: Date.now() })),
-    closeAll: (code, reason) =>
-      Promise.all(
-        [...rooms.values()].map(async (pending) => (await pending.catch(() => null))?.close(code, reason))
-      ),
+    /** Sends one person out of every capsule. */
+    dismiss: (userId, code, reason) => everyRoom((room) => room.dismiss(userId, code, reason)),
+    closeAll: (code, reason) => everyRoom((room) => room.close(code, reason)),
     /** For a room that was opened for someone who was then turned away. */
     release: (room) => room.connections.size === 0 && room.waitForEmpty(),
   };

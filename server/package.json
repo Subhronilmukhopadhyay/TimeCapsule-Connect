@@ -11,42 +11,41 @@
     "migrate": "node db/migrate.js"
   },
   "engines": {
-    "node": ">=18 <24"
+    "node": ">=20.19 <24"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.9.0",
-    "bcrypt": "^5.1.1",
-    "bcryptjs": "^3.0.2",
+    "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "csurf": "^1.11.0",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
-    "express-sanitize": "^1.0.1",
-    "express-sanitize-middleware": "^1.0.3",
     "express-validator": "^7.2.1",
-    "fs": "^0.0.1-security",
-    "googleapis": "^148.0.0",
+    "googleapis": "~178.0.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "ksuid": "^3.0.0",
     "lib0": "^0.2.108",
-    "mongoose": "^8.13.1",
-    "multer": "^1.4.5-lts.2",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
     "node-cron": "^4.2.1",
     "pg": "^8.14.1",
-    "stream": "^0.0.3",
     "validator": "^13.12.0",
     "ws": "^8.18.2",
-    "xss-clean": "^0.1.4",
     "y-protocols": "^1.0.6",
     "yjs": "^13.6.27"
   },
   "devDependencies": {
     "nodemon": "^3.1.9"
+  },
+  "overrides": {
+    "csurf": {
+      "cookie": "^0.7.2"
+    },
+    "gaxios": "^7.3.1"
   }
 }

@@ -2,6 +2,8 @@ const MEDIA_TYPES = ['image', 'video', 'audio', 'file'];
 
 /** A picture that was uploaded but never saved in a capsule is given up after this long. */
 const UNSAVED_MS = 60 * 60 * 1000;
+/** More than enough to delete all capsules of one person. */
+const DELETING_MS = 5 * 60 * 1000;
 const SWEEP_MS = 10 * 60 * 1000;
 
 /** The Google Drive id in the address of an uploaded file, or null for any other address. */
@@ -81,6 +83,16 @@ export const createMediaCleanup = ({ isUsed, setTrashed, queue }) => {
       await queue
         .put(id, new Date(Date.now() + UNSAVED_MS))
         .catch((error) => console.error('Could not note an upload:', error));
+    },
+
+    /**
+     * Call with the content of a capsule before deleting many of them. Its files
+     * are only noted, and compared with what is still there a few minutes later.
+     * That way a restart, or a problem halfway, neither forgets nor removes too much.
+     */
+    async aboutToDelete(content) {
+      const dueAt = new Date(Date.now() + DELETING_MS);
+      await Promise.all([...driveIdsIn(content)].map((id) => queue.put(id, dueAt)));
     },
 
     sweep,

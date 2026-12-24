@@ -29,8 +29,8 @@ const DeleteAccount = () => {
         Danger zone
       </h2>
       <p className="mb-6 mt-4 max-w-[64ch] leading-relaxed text-soft">
-        Deleting your account is permanent. Your profile and all your capsules are removed. Pictures and other files
-        you added stay in the file storage of this site; ask its owner to remove them.
+        Deleting your account is permanent. Your profile and all your capsules are removed, with their pictures and
+        other files. What you added to other people&rsquo;s capsules stays there.
       </p>
       {user?.has_password && (
         <label className="mb-6 block max-w-sm font-semibold">

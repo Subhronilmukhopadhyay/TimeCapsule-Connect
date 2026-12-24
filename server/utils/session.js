@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
 const SESSION_MS = 60 * 60 * 1000;
@@ -20,9 +21,21 @@ export const sessionCookieOptions = () => ({
   maxAge: SESSION_MS,
 });
 
-/** Signs a user in by setting the session cookie. */
-export const startSession = (res, { id, email }) => {
-  const token = jwt.sign({ id, email }, process.env.JWT_SECRET, { expiresIn: SESSION_MS / 1000 });
+/** Changes with the password, and says nothing about it. An account without one has a key as well. */
+const passwordKey = ({ id, password }) =>
+  crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${id} ${password ?? ''}`).digest('base64url');
+
+/**
+ * Signs a user in by setting the session cookie. The session belongs to the
+ * password the account has now: when that is changed or removed, it ends.
+ *
+ * @param {{id: number, email: string, password: ?string}} account - as it is in the database
+ */
+export const startSession = (res, account) => {
+  const { id, email } = account;
+  const token = jwt.sign({ id, email, key: passwordKey(account) }, process.env.JWT_SECRET, {
+    expiresIn: SESSION_MS / 1000,
+  });
   res.cookie('token', token, sessionCookieOptions());
 };
 
@@ -32,7 +45,10 @@ export const endSession = (res) => {
   res.clearCookie('token', options);
 };
 
-/** @returns {{id: number, email?: string, iat: number}|null} null when missing, damaged or expired */
+/**
+ * Reads what the cookie says. Whether the session still counts is up to `isCurrent`.
+ * @returns {{id: number, email?: string, key?: string, iat: number}|null} null when missing, damaged or expired
+ */
 export const readSession = (token) => {
   if (!token) return null;
   try {
@@ -41,6 +57,9 @@ export const readSession = (token) => {
     return null;
   }
 };
+
+/** Whether the account still has the password it had when this session started. */
+export const isCurrent = (session, account) => session.key === passwordKey(account);
 
 export const needsRenewal = (session, now = Date.now()) =>
   now - session.iat * 1000 > RENEW_AFTER_MS;

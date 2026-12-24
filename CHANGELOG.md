@@ -7,11 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> **Upgrading:** run `npm run migrate` in `server/`. It can be run before or
-> after deploying.
+> **Upgrading:** the server needs Node 20.19 or newer, and still older than 24. Run
+> `npm install` in `Client/` and in `server/`, and `npm run migrate` in `server/`,
+> which can be done before or after deploying. Everybody has to sign in once more.
+>
+> Accounts that were linked to Google before this version keep their password,
+> because it could also be one that was chosen in Settings later. To remove the
+> passwords of all linked accounts, run
+> `UPDATE userlogin SET password = NULL WHERE google_id IS NOT NULL;`. Those people
+> can still sign in with Google, and choose a new password in Settings.
+
+### Security
+
+- Nobody can prepare an account for somebody else any more. Signing up does not
+  check who an email address belongs to, so a stranger could sign up with yours,
+  and their password kept working after you signed in with Google. Now the first
+  sign-in with Google removes that password and signs out everyone who used it.
+- Changing the password signs out all other devices, and an account that was
+  deleted is signed out everywhere at once.
+- Packages with known security problems were updated, and 17 that nothing used
+  were removed. `npm audit` no longer finds any.
 
 ### Fixed
 
+- Opening a link to a capsule while signed out leads to that capsule after signing
+  in or signing up, also with Google, instead of to the dashboard.
+- Deleting an account also moves the files of its capsules to the trash in Google
+  Drive, unless another capsule still uses them.
 - Signing in with Google for the first time no longer fails on databases that
   require a phone number or a date of birth, which Google does not provide.
   Signing up without a phone number works there too.

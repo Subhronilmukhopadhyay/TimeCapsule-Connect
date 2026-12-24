@@ -2,8 +2,8 @@ import cookieParser from 'cookie-parser';
 import { WebSocketServer } from 'ws';
 import Capsule from '../models/capsule.js';
 import { allowedOrigins } from '../config/origins.js';
+import { findSignedIn } from '../middleware/authMiddleware.js';
 import { isLocked, isOwner } from '../utils/capsuleAccess.js';
-import { readSession } from '../utils/session.js';
 import { findUser } from '../utils/users.js';
 import { CLOSE } from './closeCodes.js';
 import { rooms } from './index.js';
@@ -30,8 +30,8 @@ const admit = async (request, id, session) => {
   if (!isFromOurSite(request)) return { refuse: CLOSE.notAllowed };
 
   readCookies(request, null, () => {});
-  const signedIn = readSession(request.cookies.token);
-  const user = signedIn && (await findUser(signedIn.id));
+  const signedIn = await findSignedIn(request.cookies.token);
+  const user = signedIn && (await findUser(signedIn.account.id));
   if (!user) return { refuse: CLOSE.signedOut };
 
   const capsule = await Capsule.findById(id).select('owner isCollab locked lockDate').lean();

@@ -3,6 +3,7 @@ import { redirect } from 'react-router-dom';
 import api from './api';
 import store from '../store/store';
 import { login as authLogin } from '../store/slices/authSlice';
+import { returnPath, returnQuery } from './return-path';
 
 /**
  * Pushes the profile returned by /me into the auth store.
@@ -31,7 +32,10 @@ export function authenticatedLoader(loader) {
     } catch (err) {
       // Only a missing sign-in leads to the login page. When the server is busy
       // or out of reach, the error page offers to try again.
-      if (err.response?.status === 401) throw redirect('/login');
+      if (err.response?.status === 401) {
+        const { pathname, search } = new URL(args.request.url);
+        throw redirect(`/login${returnQuery(pathname + search)}`);
+      }
       throw err;
     }
   };
@@ -45,11 +49,11 @@ export function authenticatedLoader(loader) {
 const SIGNED_IN_CHECK_MS = 4000;
 
 export function redirectIfAuthenticatedLoader() {
-  return async () => {
+  return async ({ request }) => {
     try {
       const { data } = await api.get('/me', { timeout: SIGNED_IN_CHECK_MS }); // If authenticated
       hydrateAuthState(data);
-      return redirect('/dashboard');
+      return redirect(returnPath(new URL(request.url).search));
     } catch {
       return null; // Not authenticated, or no answer in time: proceed to route
     }

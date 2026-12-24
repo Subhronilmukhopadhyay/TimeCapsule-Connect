@@ -47,7 +47,7 @@ export const liveSession = async (id) =>
   LiveDoc.findOneAndUpdate(
     { _id: id },
     { $setOnInsert: { session: crypto.randomUUID() } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
 export const rooms = createRooms({

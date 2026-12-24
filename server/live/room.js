@@ -91,7 +91,8 @@ export class Room {
     clearTimeout(this.emptyTimer);
 
     socket.binaryType = 'arraybuffer';
-    socket.on('message', (data) => this.receive(connection, new Uint8Array(data)));
+    // Closing takes a moment, and what still arrives from someone who was sent away does not count.
+    socket.on('message', (data) => this.connections.has(connection) && this.receive(connection, new Uint8Array(data)));
     socket.on('close', () => this.leave(connection));
 
     this.send(connection, message(MESSAGE_SYNC, (encoder) => syncProtocol.writeSyncStep1(encoder, this.doc)));
@@ -105,6 +106,15 @@ export class Room {
     // Forgotten completely, so the same browser is accepted again when it reconnects.
     connection.clients.forEach((client) => this.awareness.meta.delete(client));
     if (this.connections.size === 0) this.waitForEmpty();
+  }
+
+  /** Sends one person away, from all their tabs and devices. */
+  dismiss(userId, code, reason) {
+    this.connections.forEach((connection) => {
+      if (connection.user.id !== String(userId)) return;
+      connection.socket.close(code, reason);
+      this.leave(connection);
+    });
   }
 
   /** Lets the room go once nobody has come back for a while. */

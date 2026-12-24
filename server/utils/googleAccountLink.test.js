@@ -50,6 +50,7 @@ const makeClient = (rows = []) => {
           row.google_id = params[0];
           row.avatar_url = row.avatar_url ?? params[1];
           row.google_linked_at = 'now';
+          if (sql.includes('password = NULL')) row.password = null;
         }
         return { rows: [] };
       }
@@ -113,7 +114,7 @@ test('MERGE: an existing password account with the same email keeps its id', asy
   assert.equal(result.id, 42, 'must reuse the existing account, not create a second one');
   assert.equal(client.rows.length, 1, 'no duplicate row may be created');
   assert.equal(existing.google_id, 'google-sub-123', 'Google id is now attached');
-  assert.equal(existing.password, '$2b$10$existinghash', 'existing password must survive the merge');
+  assert.equal(existing.password, null, 'whoever chose the password never proved that the address is theirs');
   assert.equal(existing.username, 'ada', 'existing username must not be overwritten');
 });
 

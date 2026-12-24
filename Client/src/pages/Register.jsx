@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CircleAlert } from "lucide-react";
 import AuthLayout from "../components/Auth/AuthLayout";
 import GoogleButton from "../components/Auth/GoogleButton";
 import InputField from "../components/Form/form";
 import { registerHandleSubmit } from "../services/registerHandleSubmit";
+import { returnPath, returnQuery } from "../services/return-path";
 import { useDispatch } from "react-redux";
 import { login as authLogin } from "../store/slices/authSlice";
 import kite from "../assets/photos/family-kite.webp";
@@ -34,6 +35,8 @@ function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = returnPath(searchParams);
   const dispatch = useDispatch();
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -56,12 +59,12 @@ function Register() {
     }
     // Signing up also signs in.
     dispatch(authLogin({ userData: result.user }));
-    navigate("/dashboard");
+    navigate(next);
   };
 
   return (
     <AuthLayout title="Create your account" subtitle="Join us on your journey through time." photo={PHOTO} wide>
-      <GoogleButton />
+      <GoogleButton next={next} />
 
       <div className={styles.divider}>or sign up with email</div>
 
@@ -133,7 +136,7 @@ function Register() {
       </form>
 
       <p className={styles.other}>
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account? <Link to={`/login${returnQuery(next)}`}>Log in</Link>
       </p>
     </AuthLayout>
   );

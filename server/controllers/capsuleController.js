@@ -160,7 +160,7 @@ export const updateCapsule = async (req, res) => {
         },
         $inc: { revision: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!saved) {
       return refuse(res, 409, 'conflict', 'This capsule was changed in another tab or on another device.');
@@ -259,7 +259,7 @@ export const lockCapsule = async (req, res) => {
         },
         ...(hasPlace ? {} : { $unset: { coordinates: 1, cells: 1 } }),
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     await note(capsule._id, req.user.id, { kind: 'locked', detail: opensAt.toISOString() });
 

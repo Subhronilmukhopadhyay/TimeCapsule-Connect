@@ -6,8 +6,9 @@ import { findUserById, publicUser } from './authController.js';
 import Activity from '../models/activity.js';
 import Capsule from '../models/capsule.js';
 import LiveDoc from '../models/liveDoc.js';
+import { media } from '../utils/media.js';
 import { failed, refuse } from '../utils/responses.js';
-import { endSession } from '../utils/session.js';
+import { endSession, startSession } from '../utils/session.js';
 
 const MAX_NEWS = 30;
 
@@ -25,7 +26,7 @@ export const updateProfile = async (req, res) => {
   }
 };
 
-/** PUT /api/account/password */
+/** Changes the password, which signs out every other device. PUT /api/account/password */
 export const changePassword = async (req, res) => {
   try {
     const user = await findUserById(req.user.id);
@@ -33,14 +34,26 @@ export const changePassword = async (req, res) => {
       return refuse(res, 403, 'wrong-password', 'Your current password is not correct');
     }
     const hash = await bcrypt.hash(req.body.newPassword, 10);
-    await pool.query('UPDATE userlogin SET password = $1 WHERE id = $2', [hash, user.id]);
-    res.json(publicUser(await findUserById(user.id)));
+    // Only if it is still the password that was checked above. Signing in with
+    // Google can remove it in the meantime, and it must not come back then.
+    const { rowCount } = await pool.query(
+      'UPDATE userlogin SET password = $1 WHERE id = $2 AND password IS NOT DISTINCT FROM $3',
+      [hash, user.id, user.password]
+    );
+    if (rowCount === 0) {
+      return refuse(res, 409, 'password-changed', 'Your password was just changed somewhere else. Please sign in again.');
+    }
+
+    const changed = await findUserById(user.id);
+    startSession(res, changed);
+    res.json(publicUser(changed));
+    await rooms.dismiss(user.id, CLOSE.restarting, 'the password was changed');
   } catch (error) {
     failed(res, error, 'changing password');
   }
 };
 
-/** Deletes the account and every capsule it owns. DELETE /api/account */
+/** Deletes the account, every capsule it owns, and their files. DELETE /api/account */
 export const deleteAccount = async (req, res) => {
   try {
     const user = await findUserById(req.user.id);
@@ -50,6 +63,10 @@ export const deleteAccount = async (req, res) => {
 
     const ids = (await Capsule.find({ owner: user.id }).select('_id').lean()).map(({ _id }) => _id);
     await Promise.all(ids.map((id) => rooms.close(id, CLOSE.notFound, 'the capsule was deleted')));
+    // One by one, because a capsule can be large.
+    for await (const { content } of Capsule.find({ owner: user.id }).select('content').lean().cursor()) {
+      await media.aboutToDelete(content);
+    }
     await Promise.all([
       Capsule.deleteMany({ owner: user.id }),
       LiveDoc.deleteMany({ _id: { $in: ids } }),
@@ -64,6 +81,7 @@ export const deleteAccount = async (req, res) => {
 
     endSession(res);
     res.json({ message: 'Account deleted' });
+    await rooms.dismiss(user.id, CLOSE.signedOut, 'the account was deleted');
   } catch (error) {
     failed(res, error, 'deleting account');
   }

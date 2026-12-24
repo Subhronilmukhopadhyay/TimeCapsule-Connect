@@ -5,8 +5,7 @@ import csrf from 'csurf';
 import cookieParser from 'cookie-parser';
 import { allowedOrigins } from '../config/origins.js';
 import authenticate from './authMiddleware.js';
-import { failed } from '../utils/responses.js';
-import { findUserById, publicUser } from '../controllers/authController.js';
+import { publicUser } from '../controllers/authController.js';
 import { generalLimiter } from './limits.js';
 
 /** MongoDB cannot store more than 16 MB in one capsule. Media is uploaded separately. */
@@ -50,21 +49,14 @@ const securityMiddleware = (app) => {
   /**
    * Returns the signed-in user's profile.
    *
-   * This reads from the database rather than echoing the JWT back, because the
+   * This comes from the database rather than from the JWT, because the
    * client hydrates its auth state from here. Google sign-in arrives via a
    * server-side redirect, so no JS runs to populate the store the way the
    * password login does — without a name and username in this response the
    * dashboard falls back to showing 'Guest'.
    */
-  app.get('/me', authenticate, async (req, res) => {
-    try {
-      const user = await findUserById(req.user.id);
-      // The token is valid but the account no longer exists.
-      if (!user) return res.status(401).json({ error: 'Account no longer exists' });
-      res.status(200).json(publicUser(user));
-    } catch (error) {
-      failed(res, error, 'loading current user');
-    }
+  app.get('/me', authenticate, (req, res) => {
+    res.status(200).json(publicUser(req.account));
   });
 };
 

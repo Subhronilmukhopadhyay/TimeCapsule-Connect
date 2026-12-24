@@ -14,6 +14,9 @@ import { legacyEmail } from './emails.js';
  *     is the merge case: someone who registered with an email and password can
  *     later use "Continue with Google" and land in the same account with all
  *     their capsules intact, instead of silently getting a second one.
+ *     Its password is removed, which also ends every session started with it:
+ *     signing up never checks that the address belongs to whoever types it, so
+ *     it could be the password of a stranger. Google did check.
  *  3. Nobody matches -> create a passwordless account.
  *
  * The caller wraps this in a transaction so two simultaneous callbacks cannot
@@ -42,8 +45,9 @@ export const resolveGoogleUser = async (client, { googleId, email, displayName, 
     return { id, outcome: 'signed-in' };
   }
 
-  // 2. Same email registered with a password: merge by linking. Nothing the
-  //    user already set is overwritten — only the missing Google fields fill in.
+  // 2. Same email registered with a password: merge by linking. Apart from the
+  //    password, nothing the user already set is overwritten — only the missing
+  //    Google fields fill in.
   const findByEmail = (address) =>
     client.query('SELECT id, google_id FROM userlogin WHERE LOWER(email) = $1 FOR UPDATE', [address]);
 
@@ -62,7 +66,8 @@ export const resolveGoogleUser = async (client, { googleId, email, displayName, 
       `UPDATE userlogin
           SET google_id = $1,
               avatar_url = COALESCE(avatar_url, $2),
-              google_linked_at = NOW()
+              google_linked_at = NOW(),
+              password = NULL
         WHERE id = $3`,
       [googleId, avatarUrl ?? null, row.id]
     );
