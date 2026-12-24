@@ -104,6 +104,7 @@ function Register() {
             label="Date of birth" 
             type="date" 
             autoComplete="bday"
+            data-empty={!dateOfBirth}
             value={dateOfBirth} 
             max={new Date().toISOString().slice(0, 10)}
             onChange={(e) => setDateOfBirth(e.target.value)} 

@@ -2,10 +2,10 @@ import { motion as Motion } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
 import { NAV_ITEMS } from './navigation';
 
-/** The menu on a phone. Settings are in the menu behind the person's initials. */
+/** The menu on a phone, in both directions. Settings are in the menu behind the person's initials. */
 const Dock = () => (
   <nav
-    className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-[440px] justify-between rounded-full bg-ink/95 p-[7px] text-white shadow-ink backdrop-blur-xl [--tc-focus:#ffae1f] md:hidden"
+    className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-[440px] justify-between rounded-full bg-ink/95 p-[7px] text-white shadow-ink backdrop-blur-xl [--tc-focus:#ffae1f] side:hidden"
     style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     aria-label="Pages"
   >

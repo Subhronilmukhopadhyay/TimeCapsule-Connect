@@ -60,8 +60,25 @@
   color: var(--color-gulal-deep);
 }
 
+/* Large enough for a finger. They take a second row where one is too short. */
+@media (pointer: coarse) {
+  .toolbar {
+    width: min(100%, 1000px);
+  }
+
+  .group {
+    flex: none;
+    width: calc(var(--count) * 40px + 4px);
+    max-width: none;
+  }
+
+  .toolBtn {
+    height: 40px;
+  }
+}
+
 /* One row that scrolls sideways, so the page keeps its room on a phone. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .toolbar {
     flex-wrap: nowrap;
     justify-content: flex-start;

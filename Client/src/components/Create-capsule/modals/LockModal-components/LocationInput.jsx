@@ -43,7 +43,7 @@ const LocationInput = ({ isLoaded, isUnavailable, address: selected, onUseCurren
         if (cancelled || !containerRef.current) return;
 
         element = new PlaceAutocompleteElement();
-        element.setAttribute('placeholder', 'Search for a place, or click the map');
+        element.setAttribute('placeholder', 'Search for a place');
         element.className = styles.placeAutocomplete;
 
         handleSelect = async (event) => {

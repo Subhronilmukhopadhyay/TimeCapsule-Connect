@@ -38,6 +38,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   require a phone number or a date of birth, which Google does not provide.
   Signing up without a phone number works there too.
 
+### Changed
+
+- The editor works better by touch: on an iPad its tools are large enough for a
+  finger, in two rows if needed, and Safari no longer zooms in on small text fields.
+- With the keyboard of an iPad or an iPhone open, the editor and its windows end
+  above it. Before, the title bar was pushed off the screen and the text went on
+  behind the keyboard.
+- The formatting bar also appears when text is selected by touch, below the text,
+  because the device's own menu is above it.
+- On an iPad and an iPhone the date fields no longer stick out and say what to do
+  while they are empty, and the lock window stays within the screen when a place is
+  asked for.
+- A phone held sideways gets the navigation bar at the bottom, and the lock window,
+  the login page and the editor leave more room for what matters.
+- With reduced motion turned on, the example on the landing page shows its text.
+
 ## [2.1.0] - 2026-12-24
 
 > **Upgrading:** run `npm install` in `Client/`. Two fonts were added and

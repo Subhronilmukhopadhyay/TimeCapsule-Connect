@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Room for the menu at the side. Everything smaller, also a phone held sideways, gets the dock. */
+@custom-variant side (@media (min-width: 48rem) and (min-height: 501px));
+
 /*
  * The look of the whole app. Tailwind turns every --color-* and --font-* into a
  * class (bg-ink, font-display), and the CSS modules read the same variables, so
@@ -276,6 +279,25 @@
     font: inherit;
     font-size: 1rem;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  /* An iPad and an iPhone draw this field themselves: too wide, and blank while empty. */
+  .tc-field[type="date"] {
+    appearance: none;
+    min-width: 0;
+  }
+
+  .tc-field::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .tc-field[type="date"][data-empty="true"]::before {
+      content: "Choose a date";
+      flex: none;
+      color: #6d668c;
+      white-space: nowrap;
+    }
   }
 
   .tc-field::placeholder {

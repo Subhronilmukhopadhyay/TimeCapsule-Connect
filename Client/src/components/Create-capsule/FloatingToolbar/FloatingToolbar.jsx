@@ -8,6 +8,7 @@ import { TEXT_COLORS } from '../../../services/text-colors';
 import styles from './FloatingToolbar.module.css';
 
 const GAP = 10;
+const HANDLE_GAP = 26; // leaves the dots free that change a selection by touch
 
 const ToolButton = ({ title, active, onPress, children }) => (
   <button
@@ -40,9 +41,11 @@ const FloatingToolbar = () => {
     isFocused && selection && Range.isExpanded(selection) && Editor.string(editor, selection) !== '';
   const isVisible = Boolean(hasText) && !isPressing;
 
-  // Out of the way while text is being selected with the mouse.
+  // Out of the way while text is being selected with the mouse. Not by touch: Safari
+  // does not always say when the finger is lifted, and the toolbar would never come.
   useEffect(() => {
     const press = (event) => {
+      if (event.pointerType !== 'mouse') return;
       if (!toolbarRef.current?.contains(event.target)) setIsPressing(true);
     };
     const release = () => setIsPressing(false);
@@ -51,12 +54,14 @@ const FloatingToolbar = () => {
     document.addEventListener('pointercancel', release);
     window.addEventListener('scroll', reposition, true);
     window.addEventListener('resize', reposition);
+    window.visualViewport?.addEventListener('resize', reposition); // the keyboard of an iPad
     return () => {
       document.removeEventListener('pointerdown', press);
       document.removeEventListener('pointerup', release);
       document.removeEventListener('pointercancel', release);
       window.removeEventListener('scroll', reposition, true);
       window.removeEventListener('resize', reposition);
+      window.visualViewport?.removeEventListener('resize', reposition);
     };
   }, []);
 
@@ -76,7 +81,11 @@ const FloatingToolbar = () => {
     const { offsetWidth: width, offsetHeight: height } = toolbar;
     const area = document.querySelector('[data-page-area]').getBoundingClientRect();
     const above = rect.top - height - GAP;
-    const top = above >= area.top ? above : Math.min(rect.bottom + GAP, area.bottom - height - GAP);
+    const below = rect.bottom + HANDLE_GAP;
+    // By touch it goes below: above is the place of the device's own menu (Copy, Paste).
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const goesBelow = above < area.top || (isTouch && below + height + GAP <= area.bottom);
+    const top = goesBelow ? Math.min(isTouch ? below : rect.bottom + GAP, area.bottom - height - GAP) : above;
     const wanted = rect.left + rect.width / 2 - width / 2;
     const left = Math.max(area.left + GAP, Math.min(wanted, area.right - width - GAP));
     toolbar.style.top = `${top}px`;

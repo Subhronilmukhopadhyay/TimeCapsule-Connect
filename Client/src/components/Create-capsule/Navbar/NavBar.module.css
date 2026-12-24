@@ -286,3 +286,10 @@
     width: 100%;
   }
 }
+
+/* Safari zooms in on text fields that are smaller than this. */
+@media (pointer: coarse) {
+  .shareRow input {
+    font-size: 16px;
+  }
+}

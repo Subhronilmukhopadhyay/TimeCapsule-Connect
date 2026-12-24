@@ -47,7 +47,7 @@ const Header = () => {
 
   return (
     <header className="sticky top-3 z-30 mx-auto flex max-w-[1360px] items-center gap-2 rounded-full border border-white/90 bg-white/78 p-[7px] shadow-card backdrop-blur-xl backdrop-saturate-150 sm:gap-3 md:top-5">
-      <Link to="/dashboard" className="grid size-11 flex-none place-items-center rounded-full md:hidden" aria-label="TimeCapsule Connect, dashboard">
+      <Link to="/dashboard" className="grid size-11 flex-none place-items-center rounded-full side:hidden" aria-label="TimeCapsule Connect, dashboard">
         <LogoMark size={32} />
       </Link>
 

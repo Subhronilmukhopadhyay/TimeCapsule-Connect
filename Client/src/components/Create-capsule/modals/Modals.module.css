@@ -1,17 +1,23 @@
 /* components/create-capsule/modals/Modals.module.css */
 .overlay {
+  --edge: 16px;
   position: fixed;
   inset: 0;
   z-index: 1000;
+  container-type: size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen */
   place-items: center;
-  padding: 16px;
+  padding: var(--edge);
+  /* The window ends above the keyboard. */
+  padding-top: calc(var(--edge) + var(--free-top, 0px));
+  padding-bottom: max(var(--edge), 100dvh - var(--free-height, 100dvh) - var(--free-top, 0px) + var(--edge));
   background-color: rgb(21 15 46 / 0.62);
   backdrop-filter: blur(10px) saturate(1.3);
 }
 
 .box {
-  max-height: calc(100dvh - 32px);
+  max-height: calc(var(--free-height, 100dvh) - 32px);
   overflow: clip;
   border-radius: 42px;
   background-color: #fff;
@@ -29,7 +35,7 @@
   display: flex;
   flex-direction: column;
   width: min(980px, 100%);
-  height: calc(100dvh - 32px);
+  height: calc(var(--free-height, 100dvh) - 32px);
   background-color: var(--color-mist);
 }
 
@@ -138,8 +144,9 @@
 .form {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(var(--free-height, 100dvh) - 32px);
 }
 
 .formHeader {
@@ -153,6 +160,7 @@
 
 .formBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   padding: 4px 32px 24px;
   overflow-y: auto;
@@ -285,6 +293,7 @@
 
 .placeCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 10px;
   border-radius: 34px;
@@ -348,6 +357,7 @@
 
 .locationSelector {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -428,16 +438,16 @@
 
 @media (max-width: 860px) {
   .overlay {
-    padding: 10px;
+    --edge: 10px;
   }
 
   .box {
-    max-height: calc(100dvh - 20px);
+    max-height: calc(var(--free-height, 100dvh) - 20px);
     border-radius: 34px;
   }
 
   .preview {
-    height: calc(100dvh - 20px);
+    height: calc(var(--free-height, 100dvh) - 20px);
   }
 
   .previewContent {
@@ -512,5 +522,38 @@
 
   .sceneArt {
     width: 124px;
+  }
+}
+
+/* A phone held sideways, or a keyboard over the page: the form gets all the room. */
+@container (max-height: 500px) {
+  .lock {
+    display: flex;
+    flex-direction: column;
+    width: min(640px, 100%);
+  }
+
+  .scene {
+    display: none;
+  }
+
+  .formHeader {
+    padding-block: 12px 6px;
+  }
+
+  .formFooter {
+    padding-block: 10px;
+  }
+}
+
+/* Hardly any height left: everything scrolls, also the title and the buttons. */
+@container (max-height: 300px) {
+  .form {
+    overflow-y: auto;
+  }
+
+  .formBody {
+    flex: none;
+    overflow: visible;
   }
 }

@@ -7,6 +7,7 @@ import { Slate } from 'slate-react';
 
 import { EditorProvider, useEditor } from '../services/EditorContext';
 import { formatOpeningDay } from '../services/dates';
+import useKeyboardRoom from '../services/useKeyboardRoom';
 
 // Capsule UI Components
 import Message from '../components/Message/Message';
@@ -83,6 +84,7 @@ const OpeningProblem = ({ error, capsuleId, onRetry }) => {
 const CreateCapsuleContent = () => {
   const { opening, doc, capsuleId, handleContentChange, reopen } = useEditor();
   const [modal, setModal] = useState(null); // 'preview' | 'lock'
+  const pageRef = useKeyboardRoom();
   const [drawer, setDrawer] = useState(null); // 'tools' | 'people', on small screens
 
   const closeModal = useCallback(() => setModal(null), []);
@@ -111,7 +113,7 @@ const CreateCapsuleContent = () => {
     >
       <LeaveGuard />
       <Backdrop />
-      <div className={styles.createCapsulePage}>
+      <div className={styles.createCapsulePage} ref={pageRef}>
         <NavBar
           onPreview={() => setModal('preview')}
           onLock={() => setModal('lock')}

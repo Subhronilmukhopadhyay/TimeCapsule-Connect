@@ -7,9 +7,22 @@
   flex-direction: column;
   gap: 10px;
   height: 100vh;
-  height: 100dvh;
+  height: var(--free-height, 100dvh);
+  margin-top: var(--free-top, 0);
   padding: 12px;
   overflow: clip;
+}
+
+/* A keyboard on a small or sideways screen: the text comes before the title bar. */
+.createCapsulePage[data-short]:not(:has(> nav :focus)) > nav,
+.createCapsulePage[data-short] [data-status-bar],
+.createCapsulePage[data-line] [aria-label="Formatting"] {
+  display: none;
+}
+
+.createCapsulePage[data-line] {
+  padding-block: 0;
+  min-height: 60px;
 }
 
 .mainContainer {

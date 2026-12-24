@@ -28,8 +28,8 @@ const Dashboard = () => {
       <Sidebar isOpen={isOpen} onToggle={toggle} />
 
       <div
-        className={`px-3 pb-32 pt-3 transition-[padding] duration-500 ease-spring sm:px-5 md:pb-12 md:pr-6 md:pt-5 ${
-          isOpen ? 'md:pl-[294px]' : 'md:pl-[124px]'
+        className={`px-3 pb-32 pt-3 transition-[padding] duration-500 ease-spring sm:px-5 side:pb-12 side:pr-6 side:pt-5 ${
+          isOpen ? 'side:pl-[294px]' : 'side:pl-[124px]'
         }`}
       >
         <Header />

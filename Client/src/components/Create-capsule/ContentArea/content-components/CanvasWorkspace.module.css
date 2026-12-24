@@ -347,3 +347,35 @@
     margin-left: 5px;
   }
 }
+
+/* Fingers need more room than a mouse, and Safari zooms in on smaller text fields. */
+@media (pointer: coarse) {
+  input.captionInput {
+    font-size: 16px;
+  }
+
+  .mediaToolbar button {
+    min-width: 38px;
+    height: 38px;
+  }
+
+  .resizeHandle::after {
+    inset: -14px;
+  }
+}
+
+/* The smallest phones have no room for larger buttons. */
+@media (max-width: 370px) {
+  .mediaToolbar button {
+    min-width: 32px;
+    height: 34px;
+    padding: 0 7px;
+  }
+}
+
+/* A phone held sideways: every line of the page counts. */
+@media (max-height: 500px) {
+  .statusBar {
+    display: none;
+  }
+}

@@ -27,6 +27,7 @@ const DateSelector = ({ lockDate, setLockDate }) => {
       <input
         type="date"
         className="tc-field"
+        data-empty={!lockDate}
         value={lockDate}
         onChange={(e) => setLockDate(e.target.value)}
         min={tomorrow()}

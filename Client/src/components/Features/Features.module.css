@@ -439,3 +439,11 @@
   .mediaTwo { height: 126px; }
   .mediaThree { height: 104px; }
 }
+
+/* Without the typing, the text is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .typedText {
+    max-width: none;
+    animation: none;
+  }
+}

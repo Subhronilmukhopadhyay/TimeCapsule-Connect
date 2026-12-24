@@ -22,7 +22,7 @@ const Sidebar = ({ isOpen, onToggle }) => {
 
   return (
     <aside
-      className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col overflow-clip rounded-[40px] bg-ink p-[10px] text-white shadow-ink transition-[width] duration-500 ease-spring [--tc-focus:#ffae1f] md:flex ${
+      className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col overflow-clip rounded-[40px] bg-ink p-[10px] text-white shadow-ink transition-[width] duration-500 ease-spring [--tc-focus:#ffae1f] side:flex ${
         isOpen ? 'w-[250px]' : 'w-[84px]'
       }`}
     >

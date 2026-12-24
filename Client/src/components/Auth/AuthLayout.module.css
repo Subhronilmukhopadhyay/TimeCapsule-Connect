@@ -178,3 +178,10 @@
     display: none;
   }
 }
+
+/* A phone held sideways: the form comes first. */
+@media (max-width: 1000px) and (max-height: 500px) {
+  .scene {
+    display: none;
+  }
+}

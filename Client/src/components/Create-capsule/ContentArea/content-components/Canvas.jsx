@@ -262,7 +262,7 @@ const StatusBar = () => {
   }, [content]);
 
   return (
-    <div className={styles.statusBar}>
+    <div className={styles.statusBar} data-status-bar>
       <span>{words} {words === 1 ? 'word' : 'words'}</span>
       <span className={styles.characters}>{characters} {characters === 1 ? 'character' : 'characters'}</span>
       <SaveStatus />
