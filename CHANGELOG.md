@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-24
+
 > **Upgrading:** the server needs Node 20.19 or newer, and still older than 24. Run
 > `npm install` in `Client/` and in `server/`, and `npm run migrate` in `server/`,
 > which can be done before or after deploying. Everybody has to sign in once more.
@@ -16,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > passwords of all linked accounts, run
 > `UPDATE userlogin SET password = NULL WHERE google_id IS NOT NULL;`. Those people
 > can still sign in with Google, and choose a new password in Settings.
+
+### Added
+
+- Links to the site show a title, a text and a picture when they are shared, for
+  example on LinkedIn, and search engines can find the public pages.
 
 ### Security
 
@@ -286,6 +293,7 @@ Beta release.
 
 Initial alpha.
 
+[2.2.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.1.0...v1.2.0
