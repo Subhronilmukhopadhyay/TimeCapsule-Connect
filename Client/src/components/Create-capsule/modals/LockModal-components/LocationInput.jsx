@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPinCheck } from 'lucide-react';
 import styles from '../Modals.module.css';
 
 /**
@@ -112,8 +113,6 @@ const LocationInput = ({ isLoaded, isUnavailable, address: selected, onUseCurren
 
   return (
     <div className={styles.locationSelector}>
-      <h4>Set Unlock Location</h4>
-
       {!isUnavailable && (
         <div>
           {isLoaded ? (
@@ -121,8 +120,9 @@ const LocationInput = ({ isLoaded, isUnavailable, address: selected, onUseCurren
           ) : (
             <input
               type="text"
-              className={styles.locationInput}
+              className="tc-field"
               placeholder="Loading place search..."
+              aria-label="Search for a place"
               disabled
               readOnly
             />
@@ -132,22 +132,20 @@ const LocationInput = ({ isLoaded, isUnavailable, address: selected, onUseCurren
 
       {initError && <p className={styles.locationHint}>{initError}</p>}
 
-      <div className={styles.selectedLocation}>
-        <span className={styles.selectedLocationLabel}>Selected</span>
-        <span className={styles.selectedLocationValue}>
-          {selected || 'No place chosen yet'}
-        </span>
-      </div>
-
       <button
         type="button"
-        className={styles.secondaryBtn}
-        style={{ marginTop: '10px' }}
+        className="tc-btn tc-btn-light"
         onClick={handleUseCurrentLocation}
         disabled={locating}
       >
-        {locating ? 'Locating...' : 'Use Current Location'}
+        <LocateFixed size={18} />
+        {locating ? 'Locating...' : 'Use my current location'}
       </button>
+
+      <p className={`${styles.selectedLocation} ${selected ? styles.isSelected : ''}`} aria-live="polite">
+        <MapPinCheck size={19} aria-hidden="true" />
+        <span>{selected || 'No place chosen yet'}</span>
+      </p>
     </div>
   );
 };

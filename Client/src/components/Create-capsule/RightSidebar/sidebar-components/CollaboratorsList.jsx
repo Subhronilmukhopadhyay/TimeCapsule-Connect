@@ -1,7 +1,7 @@
 // components/create-capsule/sidebar/Collaborators.jsx
 import React from 'react';
 import { useEditor } from '../../../../services/EditorContext';
-import Avatar from './Avatar';
+import Avatar from '../../../Shared/Avatar';
 import styles from './Collaborators.module.css';
 
 const statusOf = ({ writing, away }) => (writing ? 'Writing' : away ? 'Away' : 'Here');
@@ -12,15 +12,15 @@ const Collaborators = () => {
 
   return (
     <section className={styles.collaboratorsSection}>
-      <h3 className={styles.collaboratorsTitle}>
+      <h2 className={styles.collaboratorsTitle}>
         People {isLive && <span className={styles.count}>{people.length}</span>}
-      </h3>
+      </h2>
       <ul className={styles.collaboratorsList}>
         {people.map((person) => {
           const status = statusOf(person);
           return (
             <li key={person.id} className={styles.collaborator}>
-              <Avatar user={person} />
+              <Avatar id={person.id} name={person.name} size={42} />
               <div className={styles.collaboratorInfo}>
                 <div className={styles.collaboratorName}>
                   {person.name}

@@ -1,0 +1,69 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(70vw 60vh at 4% -6%, rgb(255 174 31 / 0.2), transparent 62%),
+    radial-gradient(60vw 60vh at 104% 2%, rgb(240 45 125 / 0.16), transparent 60%),
+    radial-gradient(70vw 60vh at 98% 106%, rgb(47 107 255 / 0.18), transparent 62%),
+    radial-gradient(60vw 60vh at -4% 104%, rgb(0 184 160 / 0.17), transparent 60%),
+    var(--color-mist);
+}
+
+.first {
+  top: -16vmax;
+  left: -14vmax;
+  width: 62vmax;
+  rotate: 8deg;
+}
+
+.second {
+  top: -20vmax;
+  right: -14vmax;
+  width: 48vmax;
+}
+
+.third {
+  right: -16vmax;
+  bottom: -18vmax;
+  width: 66vmax;
+  rotate: -172deg;
+}
+
+.fourth {
+  bottom: -20vmax;
+  left: -16vmax;
+  width: 46vmax;
+  rotate: 70deg;
+}
+
+.fifth {
+  bottom: -30vmax;
+  left: 32vmax;
+  width: 40vmax;
+  rotate: 140deg;
+}
+
+.calm > * {
+  opacity: 0.13;
+}
+
+.festive > * {
+  opacity: 0.5;
+}
+
+.festive .fifth {
+  opacity: 0.34;
+}
+
+.night {
+  background:
+    radial-gradient(60vw 60vh at 104% 2%, rgb(123 63 242 / 0.34), transparent 60%),
+    radial-gradient(60vw 60vh at -4% 104%, rgb(0 184 160 / 0.16), transparent 60%),
+    var(--color-ink);
+}
+
+.night > * {
+  opacity: 0.34;
+}

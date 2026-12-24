@@ -8,20 +8,11 @@ import styles from './LeftSidebar.module.css';
 
 const LeftSidebar = ({ isOpen }) => {
   return (
-    <aside className={`${styles.leftSidebar} ${isOpen ? styles.open : ''}`}>
-      <TextFormatting />
-      
-      <div className={styles.separator} />
-      
-      <FontStyle />
-      
-      <div className={styles.separator} />
-      
-      <Colors />
-      
-      <div className={styles.separator} />
-      
+    <aside className={`${styles.leftSidebar} ${isOpen ? styles.open : ''}`} aria-label="Fonts, colors and media">
       <MediaInsert />
+      <TextFormatting />
+      <FontStyle />
+      <Colors />
     </aside>
   );
 };

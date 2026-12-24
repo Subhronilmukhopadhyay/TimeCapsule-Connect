@@ -1,24 +1,44 @@
 // src/pages/Dashboard.jsx
 import { useState } from 'react';
 import Sidebar from '../components/Dashboard/Sidebar.jsx';
+import Dock from '../components/Dashboard/Dock.jsx';
 import Header from '../components/Dashboard/Header.jsx';
+import Backdrop from '../components/Shared/Backdrop.jsx';
 import { Outlet } from 'react-router-dom';
 
+const SIDEBAR_KEY = 'tc-sidebar';
+
+/** As it was left last time; otherwise open where there is room for it. */
+const wasOpen = () => {
+  const saved = localStorage.getItem(SIDEBAR_KEY);
+  return saved ? saved === 'open' : window.innerWidth >= 1280;
+};
+
 const Dashboard = () => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(wasOpen);
+
+  const toggle = () => {
+    localStorage.setItem(SIDEBAR_KEY, isOpen ? 'closed' : 'open');
+    setIsOpen(!isOpen);
+  };
 
   return (
     <div className="relative min-h-screen">
-      <Sidebar isOpen={isOpen} setIsOpen={setIsOpen} />
-      <Header isOpen={isOpen} />
+      <Backdrop />
+      <Sidebar isOpen={isOpen} onToggle={toggle} />
 
-      <main
-        className={`pt-16 transition-all duration-300 ease-in-out ${
-          isOpen ? 'pl-64' : 'pl-16'
-        } p-4 ml-2 relative`}
+      <div
+        className={`px-3 pb-32 pt-3 transition-[padding] duration-500 ease-spring sm:px-5 md:pb-12 md:pr-6 md:pt-5 ${
+          isOpen ? 'md:pl-[294px]' : 'md:pl-[124px]'
+        }`}
       >
-        <Outlet />
-      </main>
+        <Header />
+        <main className="mx-auto max-w-[1360px] pt-6 md:pt-7">
+          <Outlet />
+        </main>
+      </div>
+
+      <Dock />
     </div>
   );
 };

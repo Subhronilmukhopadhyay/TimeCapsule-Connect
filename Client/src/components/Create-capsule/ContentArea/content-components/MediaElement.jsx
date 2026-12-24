@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AlignCenter, AlignLeft, AlignRight, Maximize, Move, Trash2 } from 'lucide-react';
 import { Editor, Transforms } from 'slate';
 import { ReactEditor, useFocused, useReadOnly, useSelected, useSlateStatic } from 'slate-react';
 import { followPointer } from '../../../../services/drag';
@@ -26,6 +27,8 @@ const DOCKED = { x: undefined, y: undefined, dy: undefined, w: undefined, h: und
 /** In the text the top edge cannot move, so those handles only exist on free media. */
 const TEXT_HANDLES = ['left', 'right', 'bottom', 'bottom-left', 'bottom-right'];
 const ALL_HANDLES = [...TEXT_HANDLES, 'top', 'top-left', 'top-right'];
+/** Between the toolbar and the media below it. */
+const TOOLBAR_GAP = 14;
 /** The bottom of a video holds its own controls. */
 const VIDEO_CONTROLS_HEIGHT = 56;
 
@@ -54,6 +57,7 @@ const ToolbarButton = ({ title, active, danger, onClick, children, ...rest }) =>
   <button
     type="button"
     title={title}
+    aria-label={typeof children === 'string' ? undefined : title}
     aria-pressed={active}
     className={active ? styles.activeAlign : danger ? styles.dangerBtn : ''}
     onMouseDown={keepFocus}
@@ -96,17 +100,19 @@ const Caption = ({ caption = '', align, isEmptyHidden, onChange }) => {
   );
 };
 
-const UploadStatus = ({ upload, url }) => {
+const UploadStatus = ({ upload, url, isPicture }) => {
+  // The bottom of a video or a sound holds its controls.
+  const badge = `${styles.uploadBadge} ${isPicture ? styles.uploadBadgeLow : ''}`;
   if (upload?.state === 'uploading') {
     return (
-      <div className={styles.uploadBadge} role="status">
+      <div className={badge} role="status">
         Uploading {Math.round(upload.progress * 100)}%
       </div>
     );
   }
   if (upload?.state === 'failed') {
     return (
-      <div className={`${styles.uploadBadge} ${styles.uploadFailed}`} role="alert">
+      <div className={`${badge} ${styles.uploadFailed}`} role="alert">
         Not uploaded: {upload.error}
         <button type="button" onMouseDown={keepFocus} onClick={() => retryUpload(url)}>Try again</button>
       </div>
@@ -275,10 +281,17 @@ const MediaElement = ({ attributes, children, element }) => {
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar) return;
-    const { left, width } = outline();
-    const { minLeft, maxRight } = pageLimits();
-    const wanted = left + width / 2 - toolbar.offsetWidth / 2;
-    toolbar.style.left = `${clamp(wanted, minLeft, maxRight - toolbar.offsetWidth) - left}px`;
+    const place = () => {
+      const { left, width } = outline();
+      const { minLeft, maxRight } = pageLimits();
+      const wanted = left + width / 2 - toolbar.offsetWidth / 2;
+      toolbar.style.marginLeft = `${clamp(wanted, minLeft, maxRight - toolbar.offsetWidth) - left}px`;
+      // It is higher where its buttons take two rows.
+      toolbar.parentElement.style.top = `${-toolbar.offsetHeight - TOOLBAR_GAP}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
   });
 
   /* ---------------- Rendering ---------------- */
@@ -332,7 +345,7 @@ const MediaElement = ({ attributes, children, element }) => {
               />
             )}
           </div>
-          <UploadStatus upload={upload} url={element.url} />
+          <UploadStatus upload={upload} url={element.url} isPicture={element.type === 'image'} />
 
           {isActive && canResize &&
             (floating ? ALL_HANDLES : TEXT_HANDLES)
@@ -352,53 +365,59 @@ const MediaElement = ({ attributes, children, element }) => {
           )}
 
           {isActive && !moving && !resizing && (
-            <div ref={toolbarRef} className={styles.mediaToolbar}>
-              <ToolbarButton
-                title="Drag to move. You can also drag the picture itself."
-                style={{ cursor: 'grab', touchAction: 'none' }}
-                onPointerDown={startMove}
-              >
-                Move
-              </ToolbarButton>
-              {floating ? (
-                <>
-                  <ToolbarButton title="Put this back into the text" onClick={putInText}>In text</ToolbarButton>
-                  {element.space > 0 && (
-                    <ToolbarButton title="Let the text move into the empty space" onClick={() => change({ space: undefined })}>
-                      Close gap
+            <div className={styles.toolbarRail}>
+              <div ref={toolbarRef} className={styles.mediaToolbar}>
+                <div className={styles.toolbarGroup}>
+                  <ToolbarButton
+                    title="Drag to move. You can also drag the picture itself."
+                    style={{ cursor: 'grab', touchAction: 'none' }}
+                    onPointerDown={startMove}
+                  >
+                    <Move size={15} strokeWidth={2.4} /> Move
+                  </ToolbarButton>
+                </div>
+                {!floating && (
+                  <div className={styles.toolbarGroup}>
+                    <ToolbarButton title="Align left" active={align === 'left'} onClick={() => change({ align: 'left', offset: undefined })}><AlignLeft size={16} /></ToolbarButton>
+                    <ToolbarButton title="Align center" active={align === 'center'} onClick={() => change({ align: 'center', offset: undefined })}><AlignCenter size={16} /></ToolbarButton>
+                    <ToolbarButton title="Align right" active={align === 'right'} onClick={() => change({ align: 'right', offset: undefined })}><AlignRight size={16} /></ToolbarButton>
+                  </div>
+                )}
+                {!floating && canResize && (
+                  <div className={styles.toolbarGroup}>
+                    {SIZES.map(({ width, label, title }) => (
+                      <ToolbarButton
+                        key={width}
+                        title={title}
+                        active={element.width === width}
+                        onClick={() => change({ ...NATURAL_SIZE, width })}
+                      >
+                        {label}
+                      </ToolbarButton>
+                    ))}
+                    <ToolbarButton title="Original size" onClick={() => change(NATURAL_SIZE)}><Maximize size={15} /></ToolbarButton>
+                  </div>
+                )}
+                <div className={styles.toolbarGroup}>
+                  {floating ? (
+                    <>
+                      <ToolbarButton title="Put this back into the text" onClick={putInText}>In text</ToolbarButton>
+                      {element.space > 0 && (
+                        <ToolbarButton title="Let the text move into the empty space" onClick={() => change({ space: undefined })}>
+                          Close gap
+                        </ToolbarButton>
+                      )}
+                    </>
+                  ) : (
+                    <ToolbarButton title="Free position: place it anywhere on the page, also over text" onClick={makeFree}>
+                      Free
                     </ToolbarButton>
                   )}
-                </>
-              ) : (
-                <>
-                  <span className={styles.toolbarDivider} />
-                  <ToolbarButton title="Align left" active={align === 'left'} onClick={() => change({ align: 'left', offset: undefined })}>⇤</ToolbarButton>
-                  <ToolbarButton title="Align center" active={align === 'center'} onClick={() => change({ align: 'center', offset: undefined })}>⇔</ToolbarButton>
-                  <ToolbarButton title="Align right" active={align === 'right'} onClick={() => change({ align: 'right', offset: undefined })}>⇥</ToolbarButton>
-                  {canResize && (
-                    <>
-                      <span className={styles.toolbarDivider} />
-                      {SIZES.map(({ width, label, title }) => (
-                        <ToolbarButton
-                          key={width}
-                          title={title}
-                          active={element.width === width}
-                          onClick={() => change({ ...NATURAL_SIZE, width })}
-                        >
-                          {label}
-                        </ToolbarButton>
-                      ))}
-                      <ToolbarButton title="Original size" onClick={() => change(NATURAL_SIZE)}>⤢</ToolbarButton>
-                    </>
-                  )}
-                  <span className={styles.toolbarDivider} />
-                  <ToolbarButton title="Free position: place it anywhere on the page, also over text" onClick={makeFree}>
-                    Free
-                  </ToolbarButton>
-                </>
-              )}
-              <span className={styles.toolbarDivider} />
-              <ToolbarButton title="Remove" danger onClick={remove}>✕</ToolbarButton>
+                </div>
+                <div className={styles.toolbarGroup}>
+                  <ToolbarButton title="Remove" danger onClick={remove}><Trash2 size={16} /></ToolbarButton>
+                </div>
+              </div>
             </div>
           )}
           {floating && caption}

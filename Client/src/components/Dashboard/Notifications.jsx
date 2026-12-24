@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { Bell, LockOpen } from 'lucide-react';
 import { activitySentence } from '../../services/activity-text';
 import api from '../../services/api';
-import { dayLabel, formatAgo } from '../../services/dates';
+import { formatWhen } from '../../services/dates';
+import Avatar from '../Shared/Avatar';
+import { POPOVER } from './popover';
 
 const REFRESH_MS = 60000;
 
 const textOf = (item) =>
   item.kind === 'opened' ? `“${item.title}” has opened` : `${item.name} ${activitySentence(item)} in “${item.title}”`;
-
-const whenOf = (at) => (dayLabel(at) === 'Today' ? formatAgo(at) : dayLabel(at));
 
 /** The bell: what others did in this person's capsules, and capsules that opened. */
 const Notifications = () => {
@@ -57,36 +59,53 @@ const Notifications = () => {
     <div className="relative" ref={boxRef}>
       <button
         type="button"
-        className="text-xl cursor-pointer relative"
+        className="tc-icon-btn relative !size-[46px]"
         aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
       >
-        🔔
+        <Bell size={21} aria-hidden="true" />
         {unread > 0 && !isOpen && (
-          <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
+          <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gulal-deep px-1 text-xs font-bold text-white ring-[2.5px] ring-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-10 w-72 bg-white shadow-lg rounded-lg p-2 z-30 max-h-80 overflow-auto">
-          <h4 className="text-sm font-semibold px-4 py-2 border-b">Notifications</h4>
-          {news.length === 0 && <div className="px-4 py-2 text-sm text-gray-500">Nothing new</div>}
-          {news.map((item) => (
-            <Link
-              key={item.id}
-              to={item.kind === 'opened' ? `/view-capsule/${item.capsule}` : `/create-capsule/${item.capsule}`}
-              className={`block px-4 py-2 text-sm rounded hover:bg-gray-100 break-words ${item.at > seenAt ? 'font-semibold' : 'text-gray-600'}`}
-              onClick={() => setIsOpen(false)}
-            >
-              {textOf(item)}
-              <span className="block text-xs font-normal text-gray-500">{whenOf(item.at)}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <Motion.div
+            {...POPOVER}
+            className="absolute -right-14 top-[60px] z-30 w-[min(370px,calc(100vw-24px))] origin-top-right overflow-hidden rounded-[32px] bg-white shadow-lift sm:right-0"
+          >
+            <h2 className="px-6 pb-2 pt-5 font-display text-[1.05rem] font-bold tracking-[-0.03em]">Notifications</h2>
+            <div className="max-h-[420px] overflow-auto px-2.5 pb-3">
+              {news.length === 0 && <p className="px-4 pb-4 pt-1 text-muted">Nothing new</p>}
+              {news.map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.kind === 'opened' ? `/view-capsule/${item.capsule}` : `/create-capsule/${item.capsule}`}
+                  className={`flex gap-3 rounded-[22px] px-3.5 py-3 leading-snug transition-colors hover:bg-mist ${item.at > seenAt ? 'font-semibold' : 'text-soft'}`}
+                  onClick={() => setIsOpen(false)}
+                >
+                  {item.kind === 'opened' ? (
+                    <span className="grid size-10 flex-none place-items-center rounded-full bg-peacock-tint text-peacock-deep">
+                      <LockOpen size={18} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <Avatar name={item.name} size={40} />
+                  )}
+                  <span className="min-w-0 flex-1 break-words">
+                    {textOf(item)}
+                    <span className="mt-0.5 block text-sm font-normal text-muted">{formatWhen(item.at)}</span>
+                  </span>
+                  {item.at > seenAt && <span className="mt-1.5 size-2.5 flex-none rounded-full bg-gulal" aria-hidden="true" />}
+                </Link>
+              ))}
+            </div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

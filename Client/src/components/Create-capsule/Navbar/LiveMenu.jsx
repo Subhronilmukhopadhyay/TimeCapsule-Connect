@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { Check, Copy, UsersRound } from 'lucide-react';
 import { useEditor } from '../../../services/EditorContext';
+import Avatar from '../../Shared/Avatar';
 import styles from './NavBar.module.css';
+
+const MAX_FACES = 3;
 
 /** Turns live editing on and off, and hands out the link to join. */
 const LiveMenu = () => {
@@ -51,54 +56,69 @@ const LiveMenu = () => {
     <div className={styles.collaborationContainer} ref={menuRef}>
       <button
         type="button"
-        className={`${styles.collaborationButton} ${isLive ? styles.active : ''}`}
+        className={`tc-btn tc-btn-glass ${styles.liveButton} ${isLive ? styles.active : ''}`}
         aria-expanded={isOpen}
+        aria-label={isLive ? `Live editing, ${people.length} here` : 'Write together'}
         onClick={() => setIsOpen((open) => !open)}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        <span className={styles.wide}>{isLive ? 'Live' : 'Write together'}</span>
+        {!isLive && (
+          <>
+            <UsersRound size={19} aria-hidden="true" />
+            <span className={styles.wide}>Write together</span>
+          </>
+        )}
         {isLive && (
           <>
-            <span className={styles.collaboratorCount}>{people.length}</span>
             <span
               className={`${styles.connectionStatus} ${isOnline ? styles.connected : styles.disconnected}`}
               title={isOnline ? 'Connected' : 'Reconnecting'}
             />
+            <span className={styles.wide}>Live</span>
+            <span className={styles.faces}>
+              {people.slice(0, MAX_FACES).map(({ id, name }) => <Avatar key={id} id={id} name={name} size={27} />)}
+            </span>
+            {people.length > MAX_FACES && <span className={styles.collaboratorCount}>{people.length}</span>}
           </>
         )}
       </button>
 
-      {isOpen && (
-        <div className={styles.collaborationMenu}>
-          <h4>Live editing</h4>
-          <p className={styles.menuDescription}>
-            {isLive
-              ? 'Everyone who is signed in and has this link can edit now.'
-              : 'Write at the same time as others. Anyone who is signed in and has the link can edit while it is on.'}
-          </p>
-          {isLive && (
-            <div className={styles.shareRow}>
-              <input ref={linkRef} readOnly value={link} aria-label="Link to join" onFocus={(event) => event.target.select()} />
-              <button type="button" className={styles.enableButton} onClick={copy}>{isCopied ? 'Copied' : 'Copy link'}</button>
-            </div>
-          )}
-          {error && <p className={styles.menuError} role="alert">{error}</p>}
-          {isOwner && (
-            <button
-              type="button"
-              className={isLive ? styles.cancelButton : styles.enableButton}
-              disabled={isSwitching}
-              onClick={() => change(!isLive)}
-            >
-              {isSwitching ? 'One moment...' : isLive ? 'Turn off live editing' : 'Turn on live editing'}
-            </button>
-          )}
-        </div>
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <Motion.div
+            className={styles.collaborationMenu}
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, transition: { duration: 0.14 } }}
+            transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+          >
+            <h2>Live editing</h2>
+            <p className={styles.menuDescription}>
+              {isLive
+                ? 'Everyone who is signed in and has this link can edit now.'
+                : 'Write at the same time as others. Anyone who is signed in and has the link can edit while it is on.'}
+            </p>
+            {isLive && (
+              <div className={styles.shareRow}>
+                <input ref={linkRef} readOnly value={link} aria-label="Link to join" onFocus={(event) => event.target.select()} />
+                <button type="button" className="tc-btn tc-btn-ink tc-btn-sm" onClick={copy}>
+                  {isCopied ? <Check size={16} /> : <Copy size={16} />} {isCopied ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
+            )}
+            {error && <p className={styles.menuError} role="alert">{error}</p>}
+            {isOwner && (
+              <button
+                type="button"
+                className={`tc-btn w-full ${isLive ? 'tc-btn-light' : 'tc-btn-primary'}`}
+                disabled={isSwitching}
+                onClick={() => change(!isLive)}
+              >
+                {isSwitching ? 'One moment...' : isLive ? 'Turn off live editing' : 'Turn on live editing'}
+              </button>
+            )}
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

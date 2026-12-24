@@ -4,9 +4,9 @@ import cors from 'cors';
 import csrf from 'csurf';
 import cookieParser from 'cookie-parser';
 import { allowedOrigins } from '../config/origins.js';
-import authenticate from '../controllers/authController.js';
+import authenticate from './authMiddleware.js';
 import { failed } from '../utils/responses.js';
-import { findUserById, publicUser } from './authMiddleware.js';
+import { findUserById, publicUser } from '../controllers/authController.js';
 import { generalLimiter } from './limits.js';
 
 /** MongoDB cannot store more than 16 MB in one capsule. Media is uploaded separately. */

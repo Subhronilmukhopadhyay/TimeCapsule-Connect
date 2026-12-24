@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import Capsule from '../models/capsule.js';
 import LiveDoc from '../models/liveDoc.js';
 import { recordActivity } from '../utils/activityLog.js';
+import { FACT_FIELDS, factsOf } from '../utils/capsuleFacts.js';
 import { media } from '../utils/media.js';
 import { createRooms } from './rooms.js';
 
@@ -24,11 +25,15 @@ const store = {
 
   async save(id, { title, content, state }) {
     await LiveDoc.updateOne({ _id: id }, { $set: { state } });
+    // These only change when the capsule is locked, which ends live editing first.
+    const rest = await Capsule.findById(id).select(FACT_FIELDS).lean();
+    if (!rest) return;
+    const changes = { title: title.trim() || 'Untitled Capsule', content };
     // Answers with the capsule as it was before this save.
     const before = await Capsule.findOneAndUpdate(
       { _id: id },
       {
-        $set: { title: title.trim() || 'Untitled Capsule', content, lastEdited: new Date() },
+        $set: { ...changes, lastEdited: new Date(), ...factsOf({ ...rest, ...changes }) },
         $inc: { revision: 1 },
       },
       { projection: { content: 1 } }

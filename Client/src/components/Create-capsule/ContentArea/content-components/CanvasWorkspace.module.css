@@ -1,19 +1,22 @@
 /* components/create-capsule/CanvasWorkspace.module.css */
 .canvasContainer {
-  flex: 1;
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  overflow: hidden;
-  background-color: #f1f3f8;
+  min-height: 0;
 }
 
 .canvasSheet {
-  flex: 1;
-  overflow: auto;
-  padding: 24px 20px;
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  overflow: auto;
+  padding: 4px 12px 22px;
+  border-radius: 32px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbbcf3 transparent;
 }
 
 /* At least as tall as the window, so a click below the text still lands in it. */
@@ -50,18 +53,19 @@
   position: absolute;
   bottom: 100%;
   left: 0;
-  padding: 0 6px;
-  border-radius: 4px 4px 4px 0;
+  padding: 0 9px;
+  border-radius: 999px 999px 999px 0;
   color: #fff;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
   white-space: nowrap;
 }
 
 .canvasSheetDropping {
-  outline: 2px dashed #4a6ef5;
-  outline-offset: -8px;
-  background-color: #eef2ff;
+  outline: 3px dashed var(--color-jamun);
+  outline-offset: -4px;
+  background-color: rgb(123 63 242 / 0.12);
 }
 
 .dropHint {
@@ -69,12 +73,14 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(74, 110, 245, 0.95);
+  padding: 1rem 1.7rem;
+  border-radius: 999px;
+  background: var(--tc-action);
+  box-shadow: 0 24px 50px -16px rgb(123 63 242 / 0.8);
   color: #fff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 1.08rem;
+  font-weight: 700;
+  white-space: nowrap;
   pointer-events: none;
   z-index: 20;
 }
@@ -94,7 +100,7 @@
   position: absolute;
   top: 100%;
   left: 0;
-  margin-top: 2px;
+  margin-top: 5px;
 }
 
 /* ---------- Media ---------- */
@@ -108,7 +114,7 @@
 }
 
 .mediaActive {
-  box-shadow: 0 0 0 2px #4a6ef5;
+  box-shadow: 0 0 0 3px var(--color-jamun);
 }
 
 .mediaMoving {
@@ -121,10 +127,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 3px;
-  margin-top: -1px;
-  border-radius: 2px;
-  background-color: #4a6ef5;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: var(--tc-day);
   pointer-events: none;
   z-index: 14;
 }
@@ -134,28 +140,36 @@
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-  border: 1px dashed #b9c0d4;
-  border-radius: 6px;
-  background-color: #f6f7fb;
-  color: #4b5163;
+  border: 1.5px dashed #bba8ee;
+  border-radius: 20px;
+  background-color: var(--color-mist);
+  color: var(--color-soft);
   font-size: 14px;
 }
 
 .uploadBadge {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  max-width: calc(100% - 16px);
-  padding: 3px 10px;
-  border-radius: 10px;
-  background: rgba(31, 36, 48, 0.85);
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgb(21 15 46 / 0.88);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   z-index: 11;
 }
 
+.uploadBadgeLow {
+  top: auto;
+  bottom: 12px;
+  left: 14px;
+}
+
 .uploadFailed {
-  background: #b3392f;
+  border-radius: 16px;
+  background: #b01037;
 }
 
 .uploadFailed button {
@@ -168,11 +182,12 @@
 
 .resizeHandle {
   position: absolute;
-  width: 12px;
-  height: 12px;
-  background: #4a6ef5;
-  border: 2px solid #fff;
-  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  background: var(--color-jamun);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgb(21 15 46 / 0.4);
   z-index: 10;
   /* Pointer events must stay on so the drag can start from the handle. */
   touch-action: none;
@@ -198,42 +213,57 @@
   position: absolute;
   bottom: 8px;
   right: 8px;
-  background: rgba(31, 36, 48, 0.85);
+  background: rgb(21 15 46 / 0.88);
   color: #fff;
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 11px;
+  border-radius: 999px;
   pointer-events: none;
   z-index: 11;
 }
 
 /* ---------- Floating media toolbar ---------- */
 
-.mediaToolbar {
+/* Reaches from the place above the media down to its end. The toolbar rests at
+   the top of it, and stays in sight while a tall picture is scrolled. */
+.toolbarRail {
   position: absolute;
-  bottom: calc(100% + 12px);
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background-color: #1f2430;
-  border-radius: 6px;
-  padding: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  inset: 0;
   z-index: 12;
+  pointer-events: none;
+}
+
+.mediaToolbar {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  row-gap: 3px;
+  width: max-content;
+  background-color: var(--color-ink);
+  border-radius: 21px;
+  padding: 5px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 18px 40px -14px rgb(21 15 46 / 0.75);
   white-space: nowrap;
   max-width: calc(100vw - 32px);
+  pointer-events: auto;
 }
 
 .mediaToolbar button {
-  background: transparent;
-  color: #e6e9f0;
-  border: none;
-  border-radius: 4px;
-  padding: 4px 8px;
-  font-size: 12px;
-  line-height: 1.4;
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
   transition: background-color 0.15s ease;
 }
 
@@ -242,41 +272,78 @@
 }
 
 .activeAlign {
-  background: #4a6ef5 !important;
-  color: #fff !important;
+  background: #fff !important;
+  color: var(--color-ink) !important;
 }
 
 .dangerBtn:hover {
-  background: #d0463b !important;
+  background: #c4153c !important;
 }
 
-.toolbarDivider {
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+/* A fine line between two groups. */
+.toolbarGroup + .toolbarGroup::before {
+  content: '';
   width: 1px;
   height: 18px;
-  background: rgba(255, 255, 255, 0.2);
   margin: 0 3px;
+  background: rgb(255 255 255 / 0.2);
 }
 
 /* ---------- Status bar ---------- */
 
 .statusBar {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 16px;
-  padding: 6px 20px;
-  border-top: 1px solid #dcdfe8;
-  background-color: #fafbfd;
-  font-size: 12px;
-  color: #6b7280;
-  flex-shrink: 0;
+  align-self: center;
+  gap: 14px;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 7px 18px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.92);
+  box-shadow: var(--shadow-card);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
-.statusSpacer {
-  flex: 1;
+.statusBar > :last-child {
+  padding-left: 14px;
+  border-left: 1.5px solid var(--color-line);
 }
 
 @media (max-width: 900px) {
   .canvasSheet {
-    padding: 12px 10px;
+    padding: 2px 2px 18px;
+    border-radius: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+  .characters {
+    display: none;
+  }
+
+  /* Two rows: how it lies on the page, and how large it is. */
+  .mediaToolbar {
+    max-width: 316px;
+  }
+
+  .toolbarGroup + .toolbarGroup::before {
+    display: none;
+  }
+
+  .toolbarGroup + .toolbarGroup {
+    margin-left: 5px;
   }
 }

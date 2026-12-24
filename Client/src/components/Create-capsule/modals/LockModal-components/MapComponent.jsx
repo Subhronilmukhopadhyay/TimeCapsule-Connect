@@ -5,7 +5,7 @@ import customMapStyle from './lockMapStyle';
 
 const containerStyle = {
   width: '100%',
-  height: '300px',
+  height: '260px',
 };
 
 /**
@@ -90,29 +90,25 @@ const MapComponent = ({ isLoaded, mapCenter, marker, onMapClick, mapRef }) => {
 
   if (!isLoaded) {
     return (
-      <div className={styles.mapPlaceholder}>
-        <div className={styles.map}>
-          <p>Loading map...</p>
-        </div>
+      <div className={styles.map}>
+        <p>Loading map...</p>
       </div>
     );
   }
 
   return (
-    <div className={styles.mapPlaceholder}>
-      <div className={styles.map}>
-        <GoogleMap
-          mapContainerStyle={containerStyle}
-          center={mapCenter}
-          zoom={marker ? 15 : 4}
-          onClick={onMapClick}
-          onLoad={(map) => (mapRef.current = map)}
-          onUnmount={() => (mapRef.current = null)}
-          options={mapOptions}
-        >
-          {/* Marker is an AdvancedMarkerElement managed in the effect above. */}
-        </GoogleMap>
-      </div>
+    <div className={styles.map}>
+      <GoogleMap
+        mapContainerStyle={containerStyle}
+        center={mapCenter}
+        zoom={marker ? 15 : 4}
+        onClick={onMapClick}
+        onLoad={(map) => (mapRef.current = map)}
+        onUnmount={() => (mapRef.current = null)}
+        options={mapOptions}
+      >
+        {/* Marker is an AdvancedMarkerElement managed in the effect above. */}
+      </GoogleMap>
     </div>
   );
 };

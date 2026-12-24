@@ -1,34 +1,37 @@
-/* src/components/Form/InputField/InputField.module.css */
 .inputGroup {
-    margin-bottom: 25px;
-    text-align: left;
-  }
-  
-  .label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 14px;
-    color: #555;
-    font-weight: 500;
-  }
-  
-  .input {
-    width: 100%;
-    padding: 12px 15px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 14px;
-    transition: all 0.3s ease;
-    background: #fff;
-    color: #333;
-  }
-  
-  .input::placeholder {
-    color: #888;
-  }
-  
-  .input:focus {
-    border-color: #3f51b5;
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.2);
-  }
+  min-width: 0;
+}
+
+.label {
+  display: block;
+  margin: 0 0 0.4rem 0.3rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.box {
+  position: relative;
+}
+
+.withButton {
+  padding-right: 3.4rem;
+}
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  color: var(--color-muted);
+  transform: translateY(-50%);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.reveal:hover {
+  color: var(--color-jamun-deep);
+  background: var(--color-jamun-tint);
+}

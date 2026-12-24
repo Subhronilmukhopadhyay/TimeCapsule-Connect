@@ -1,6 +1,6 @@
 import express from 'express';
 import { changePassword, deleteAccount, getNews, updateProfile } from '../controllers/accountController.js';
-import authenticate from '../controllers/authController.js';
+import authenticate from '../middleware/authMiddleware.js';
 import { validateNewPassword, validateProfile } from '../middleware/validation.js';
 
 const router = express.Router();

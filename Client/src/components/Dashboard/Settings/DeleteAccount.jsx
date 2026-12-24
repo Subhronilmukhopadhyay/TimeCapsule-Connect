@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import api from '../../../services/api';
 import { describeError } from '../../../services/errors';
@@ -22,28 +23,33 @@ const DeleteAccount = () => {
   };
 
   return (
-    <form onSubmit={handleDelete} className="bg-red-50 p-4 rounded">
-      <h3 className="text-lg font-semibold text-red-600 mb-2">Danger Zone</h3>
-      <p className="text-sm text-red-700 mb-4">
+    <form onSubmit={handleDelete} className="tc-glass rounded-[40px] p-6 sm:p-9">
+      <h2 className="tc-title flex items-center gap-3 text-[1.3rem] text-[#b01037]">
+        <span className="grid size-11 flex-none place-items-center rounded-full bg-[#ffe6ea]"><TriangleAlert size={21} aria-hidden="true" /></span>
+        Danger zone
+      </h2>
+      <p className="mb-6 mt-4 max-w-[64ch] leading-relaxed text-soft">
         Deleting your account is permanent. Your profile and all your capsules are removed. Pictures and other files
         you added stay in the file storage of this site; ask its owner to remove them.
       </p>
       {user?.has_password && (
-        <label className="block mb-4 text-sm">
+        <label className="mb-6 block max-w-sm font-semibold">
           Your password
           <input
             type="password"
             name="password"
             required
             autoComplete="current-password"
-            className="block w-full max-w-xs border p-2 rounded bg-white"
+            className="tc-field mt-1.5 font-normal"
           />
         </label>
       )}
-      {error && <p role="alert" className="text-red-700 mb-4">{error}</p>}
-      <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 cursor-pointer">
-        Delete My Account
-      </button>
+      {error && (
+        <p role="alert" className="mb-6 flex items-start gap-2.5 rounded-[18px] bg-[#ffe6ea] px-4 py-3 font-semibold text-[#a30f30]">
+          <CircleAlert size={20} className="mt-0.5 flex-none" aria-hidden="true" /> {error}
+        </p>
+      )}
+      <button type="submit" className="tc-btn tc-btn-danger">Delete my account</button>
     </form>
   );
 };

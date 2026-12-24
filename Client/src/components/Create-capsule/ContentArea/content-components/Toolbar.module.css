@@ -1,66 +1,81 @@
 /* components/create-capsule/Toolbar.module.css */
 .toolbar {
-  padding: 8px 16px;
-  background-color: #f9f9f9;
-  border-bottom: 1px solid #e0e0e0;
   display: flex;
-  /* The toolbar carries ~24 controls and sits between two sidebars, so it has
-     to wrap. Without this it overflowed and the fixed-size buttons were
-     squashed to uneven widths by the flex shrink default. */
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 6px;
-  row-gap: 6px;
   flex-shrink: 0;
+  flex-wrap: wrap;
+  align-self: center;
+  justify-content: center;
+  gap: 5px;
+  /* As wide as all tools at their largest. */
+  width: min(100%, 902px);
+  padding: 6px 7px;
+  border: 1px solid rgb(255 255 255 / 0.95);
+  border-radius: 26px;
+  background-color: rgb(255 255 255 / 0.92);
+  box-shadow: var(--shadow-card);
+}
+
+/* Every tool asks for 28 pixels and takes up to 38, so that all of them fit in
+   one row next to the side panels of a small laptop. */
+.group {
+  display: flex;
+  flex: var(--count) 1 calc(var(--count) * 28px + 4px);
+  max-width: calc(var(--count) * 38px + 4px);
+  padding: 2px;
+  border-radius: 19px;
+  background-color: var(--color-mist);
 }
 
 .toolBtn {
-  width: 34px;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
   height: 34px;
-  /* Never let a button be compressed out of square. */
-  flex: 0 0 auto;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-size: 13px;
-  line-height: 1;
-  background-color: white;
-  border: 1px solid #e0e0e0;
-  color: #333;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  border-radius: 999px;
+  color: var(--color-soft);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.2s var(--ease-spring);
 }
 
 .toolBtn:hover {
-  background-color: #eef1fb;
-  border-color: #c2ccf2;
+  background-color: #e0d3ff;
+  color: var(--color-jamun-deep);
+}
+
+.toolBtn:active {
+  transform: scale(0.88);
 }
 
 .toolBtn.active {
-  background-color: #e9efff;
-  border-color: #4a6ef5;
-  color: #4a6ef5;
+  background-color: var(--color-ink);
+  color: #fff;
 }
 
-.toolBtn code {
-  font-size: 11px;
-  font-family: 'SFMono-Regular', Consolas, monospace;
+.mediaBtn {
+  color: var(--color-gulal-deep);
 }
 
-.divider {
-  width: 1px;
-  height: 22px;
-  flex: 0 0 auto;
-  background-color: #ddd;
-  margin: 0 4px;
+.mediaBtn:hover {
+  background-color: var(--color-gulal-tint);
+  color: var(--color-gulal-deep);
 }
 
 /* One row that scrolls sideways, so the page keeps its room on a phone. */
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .toolbar {
     flex-wrap: nowrap;
+    justify-content: flex-start;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .group {
+    flex: none;
+    width: calc(var(--count) * 40px + 4px);
+    max-width: none;
+  }
+
+  .toolBtn {
+    height: 38px;
   }
 }

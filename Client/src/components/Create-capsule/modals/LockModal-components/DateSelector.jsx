@@ -1,14 +1,32 @@
 import React from 'react';
-import { tomorrow } from '../../../../services/dates';
+import { tomorrow, yearsFromNow } from '../../../../services/dates';
 import styles from '../Modals.module.css';
+
+const YEARS = [1, 5, 10, 25];
 
 const DateSelector = ({ lockDate, setLockDate }) => {
   return (
-    <div className={styles.dateSelector}>
-      <h4>Select Unlock Date</h4>
-      <input 
-        type="date" 
-        className={styles.datePicker}
+    <fieldset className={styles.dateSelector}>
+      <legend>When should it open?</legend>
+      <div className={styles.quickPicks}>
+        {YEARS.map((years) => {
+          const day = yearsFromNow(years);
+          return (
+            <button
+              key={years}
+              type="button"
+              className={`${styles.quickPick} ${lockDate === day ? styles.picked : ''}`}
+              aria-pressed={lockDate === day}
+              onClick={() => setLockDate(day)}
+            >
+              {years} {years === 1 ? 'year' : 'years'}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="date"
+        className="tc-field"
         value={lockDate}
         onChange={(e) => setLockDate(e.target.value)}
         min={tomorrow()}
@@ -16,7 +34,7 @@ const DateSelector = ({ lockDate, setLockDate }) => {
         aria-label="Select unlock date"
       />
       <p className={styles.dateHint}>It opens when this day starts in your time zone.</p>
-    </div>
+    </fieldset>
   );
 };
 

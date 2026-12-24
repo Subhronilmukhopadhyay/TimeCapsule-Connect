@@ -21,12 +21,15 @@ export const initialsOf = (name) => {
   return letters.toUpperCase();
 };
 
-const COLORS = ['#4a6ef5', '#c2501f', '#0b7aa8', '#1a8450', '#7c4fe0', '#c0397b'];
+/** The same id always gets the same item of a list. */
+export const pickFor = (id, list) => {
+  let hash = 0;
+  for (const letter of String(id ?? '')) hash = (hash * 31 + letter.charCodeAt(0)) % 997;
+  return list[hash % list.length];
+};
+
+/** All dark enough for white text. */
+const COLORS = ['#2a62f5', '#b93a12', '#00716a', '#7b3ff2', '#c0135a', '#8f5300'];
 
 /** The same person has the same colour everywhere. */
-export const colorOf = (id) => {
-  const key = String(id ?? '');
-  let hash = 0;
-  for (const letter of key) hash = (hash * 31 + letter.charCodeAt(0)) % 997;
-  return COLORS[hash % COLORS.length];
-};
+export const colorOf = (id) => pickFor(id, COLORS);

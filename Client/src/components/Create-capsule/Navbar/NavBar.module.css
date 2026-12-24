@@ -1,288 +1,288 @@
 /* components/create-capsule/Navbar/Navbar.module.css */
 .navbar {
-  width: 100%;
-  padding: 10px 20px;
-  gap: 12px;
-  background-color: #ffffff;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-  border-bottom: 1px solid #e1e5e9;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: sticky;
-  top: 0;
+  --tc-focus: #ffae1f;
+  position: relative;
   z-index: 100;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 999px;
+  background-color: var(--color-ink);
+  box-shadow: var(--shadow-ink);
+  color: #fff;
 }
 
-.navLeft {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex: 1;
-  min-width: 0;
+/* The clouds have a box of their own, because the live menu hangs out of the bar. */
+.clouds {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+
+.leftCloud {
+  top: -150px;
+  left: -60px;
+  width: 340px;
+  opacity: 0.75;
+}
+
+.rightCloud {
+  top: -170px;
+  right: 60px;
+  width: 400px;
+  opacity: 0.6;
 }
 
 .logo {
-  font-weight: bold;
-  font-size: 18px;
-  color: #4a6ef5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
 }
 
 .capsuleName {
-  padding: 8px 15px;
-  border: 1px solid #ddd;
-  border-radius: 20px;
-  width: 250px;
+  position: relative;
+  flex: 0 1 430px;
   min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 1.08rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
   outline: none;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.capsuleName::placeholder {
+  color: #cfc8ea;
+}
+
+.capsuleName:hover {
+  background-color: rgb(255 255 255 / 0.16);
 }
 
 .capsuleName:focus {
-  background-color: #f8f9fa;
-  border-color: #4a6ef5;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgb(255 174 31 / 0.75);
+  color: var(--color-ink);
 }
 
-.navRight {
+.actions {
   display: flex;
-  gap: 10px;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
+.button {
+  position: relative;
+  padding-inline: 1.2rem;
+}
+
+/* Opens a side panel; only needed where the panels are hidden. */
+.drawerButton {
+  position: relative;
+  display: none;
+  min-width: 46px;
+  padding-inline: 0.8rem;
+}
+
+.narrow {
+  display: none;
+}
+
+/* ---- Live editing ---- */
 .collaborationContainer {
   position: relative;
 }
 
-.collaborationButton {
+.liveButton {
+  padding-inline: 1.1rem;
+}
+
+.active {
+  background: linear-gradient(100deg, #d9186a, #b0127e);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 24px -10px rgb(240 45 125 / 0.9);
+}
+
+.active:hover:not(:disabled) {
+  background: linear-gradient(100deg, #e6277a, #bf1c8b);
+}
+
+.faces {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid #e1e5e9;
-  border-radius: 20px;
-  background-color: white;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-  transition: all 0.2s ease;
+  margin-left: 2px;
 }
 
-.collaborationButton:hover {
-  background-color: #f3f4f6;
-  border-color: #d1d5db;
+/* They touch, but the letters stay readable. */
+.faces > * + * {
+  margin-left: -3px;
 }
 
-.collaborationButton.active {
-  background-color: #3b82f6;
-  border-color: #3b82f6;
-  color: white;
+.faces > * {
+  outline: 2px solid #fff;
 }
 
 .collaboratorCount {
-  background-color: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 2px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  min-width: 16px;
+  min-width: 1.6em;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.24);
+  font-size: 0.86rem;
   text-align: center;
 }
 
 .connectionStatus {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-left: 4px;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid #fff;
+  border-radius: 999px;
 }
 
-.connectionStatus.connected {
-  background-color: #10b981;
+.connected {
+  background-color: #17b26a;
 }
 
-.connectionStatus.disconnected {
-  background-color: #ef4444;
+.disconnected {
+  background-color: #ffae1f;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.25; }
 }
 
 .collaborationMenu {
+  --tc-focus: #7b3ff2;
   position: absolute;
-  top: 100%;
+  top: calc(100% + 18px);
   right: 0;
-  margin-top: 8px;
-  width: min(320px, calc(100vw - 24px));
-  background: white;
-  border: 1px solid #e1e5e9;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  padding: 16px;
-  z-index: 1000;
+  width: min(370px, calc(100vw - 24px));
+  padding: 24px;
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: var(--shadow-lift);
+  color: var(--color-ink);
 }
 
-.collaborationMenu h4 {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #1a1a1a;
+.collaborationMenu h2 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .menuDescription {
-  margin: 0 0 16px 0;
-  font-size: 14px;
-  color: #666;
-  line-height: 1.4;
-}
-
-.enableButton {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
-  background-color: #3b82f6;
-  color: white;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.enableButton:hover {
-  background-color: #2563eb;
-}
-
-.cancelButton {
-  padding: 8px 16px;
-  border: 1px solid #e1e5e9;
-  border-radius: 6px;
-  background-color: white;
-  color: #374151;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.cancelButton:hover {
-  background-color: #f3f4f6;
-  border-color: #d1d5db;
-}
-
-.capsuleBtn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 20px;
-  border: none;
-  font-weight: 500;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.previewBtn {
-  background-color: #f0f0f0;
-  color: #333;
-  border: 1px solid #e1e5e9;
-}
-
-.previewBtn:hover {
-  background-color: #f3f4f6;
-  border-color: #d1d5db;
-}
-
-.lockBtn {
-  background-color: #4a6ef5;
-  color: white;
-}
-
-.lockBtn:hover {
-  background-color: #345bdb;
-}
-
-.collaborationMenu button:disabled {
-  opacity: 0.6;
-  cursor: default;
+  margin: 0.6rem 0 1.1rem;
+  color: var(--color-soft);
+  line-height: 1.55;
 }
 
 .shareRow {
   display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 1rem;
+  padding: 5px;
+  border-radius: 999px;
+  background-color: var(--color-mist);
 }
 
 .shareRow input {
   flex: 1;
   min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid #dcdfe8;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #4b5163;
+  padding: 0 0.4rem 0 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-soft);
+  font-size: 0.92rem;
+  outline: none;
 }
 
 .menuError {
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: #b3392f;
+  margin-bottom: 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 16px;
+  background-color: #ffe6ea;
+  color: #a30f30;
+  font-size: 0.94rem;
+  font-weight: 600;
 }
 
-/* Opens a side panel; only needed where the panels are hidden. */
-.drawerButton {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e1e5e9;
-  border-radius: 8px;
-  background-color: #fff;
-  cursor: pointer;
-}
-
-@media (max-width: 1100px) {
+@media (max-width: 1240px) {
   .drawerButton {
-    display: flex;
+    display: inline-flex;
   }
 }
 
-@media (max-width: 760px) {
-  .navbar {
-    padding: 8px 10px;
-    gap: 8px;
-  }
-
-  .navLeft {
-    gap: 8px;
-  }
-
-  .navRight {
-    gap: 6px;
-  }
-
+@media (max-width: 1000px) {
   .wide {
     display: none;
   }
 
-  .capsuleBtn,
-  .collaborationButton {
-    padding: 9px 10px;
+  .button,
+  .liveButton {
+    min-width: 46px;
+    padding-inline: 0.85rem;
+  }
+}
+
+/* Two rows on a phone, so that the title can be read. */
+@media (max-width: 640px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 32px;
   }
 
   .capsuleName {
-    width: 100%;
-    padding: 7px 10px;
-    font-size: 15px;
+    flex: 1;
+  }
+
+  .actions {
+    flex: 1 0 100%;
+    order: 3;
+    justify-content: flex-start;
+  }
+
+  .actions > :nth-child(2) {
+    margin-right: auto;
+  }
+
+  .narrow {
+    display: inline;
+  }
+
+  .drawerButton,
+  .button,
+  .liveButton {
+    min-height: 42px;
+  }
+
+  .lockBtn {
+    min-height: 46px;
+  }
+
+  /* Under the whole bar instead of under its own button. */
+  .collaborationContainer {
+    position: static;
   }
 
   .collaborationMenu {
-    position: fixed;
-    top: 56px;
-    right: 12px;
+    top: calc(100% + 8px);
+    width: 100%;
   }
 }

@@ -4,21 +4,30 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bookmark,
-  BookOpen,
   Calendar,
   Download,
+  EyeOff,
   Heart,
+  LocateFixed,
+  Lock,
+  MapPin,
   Moon,
+  PenLine,
   Printer,
   RotateCcw,
   Share2,
   Sun,
-  User,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import ReadOnlyCapsule from '../components/Create-capsule/Content/ReadOnlyCapsule';
 import Message from '../components/Message/Message';
+import Avatar from '../components/Shared/Avatar';
+import Backdrop from '../components/Shared/Backdrop';
+import CapsuleArt from '../components/Shared/CapsuleArt';
+import Countdown from '../components/Shared/Countdown';
+import Logo, { LogoMark } from '../components/Shared/Logo';
+import { lookOf } from '../services/capsule-look';
 import { loadViewCapsule, markCapsule, openAtPlace } from '../services/capsule-storage';
 import { formatDay, formatOpeningDay } from '../services/dates';
 import { downloadPage } from '../services/download';
@@ -99,19 +108,11 @@ const ActionButton = ({ title, icon, children, className = '', ...rest }) => {
 };
 
 /** Shown instead of the content of a capsule that is not open yet. */
-const ClosedCapsule = ({ capsule, onOpened }) => {
+const ClosedCapsule = ({ capsule, onOpened, onReload }) => {
   const [error, setError] = useState('');
   const [isChecking, setIsChecking] = useState(false);
-  const dashboard = <Link to="/dashboard">Go to the dashboard</Link>;
-
-  if (capsule.closed === 'date') {
-    const place = capsule.unlockLocation ? `, at ${capsule.unlockLocation}` : '';
-    return (
-      <Message title={capsule.title} text={`This capsule is locked. It opens on ${formatOpeningDay(capsule.unlockDate)}${place}.`}>
-        {dashboard}
-      </Message>
-    );
-  }
+  const [isTime, setIsTime] = useState(false);
+  const isLocked = capsule.closed === 'date';
 
   const openHere = () => {
     setError('');
@@ -138,15 +139,80 @@ const ClosedCapsule = ({ capsule, onOpened }) => {
   };
 
   return (
-    <Message
-      title={capsule.title}
-      text={error || `This capsule can only be opened at ${capsule.unlockLocation || 'a certain place'}. Go there, then open it with your location.`}
-    >
-      <button type="button" onClick={openHere} disabled={isChecking}>
-        {isChecking ? 'Checking...' : 'I am here'}
-      </button>
-      {dashboard}
-    </Message>
+    <div className={styles.closedPage}>
+      <Backdrop mood="night" />
+      <header>
+        <Link to="/dashboard" aria-label="TimeCapsule Connect, dashboard"><Logo onInk /></Link>
+      </header>
+
+      <main>
+        <div className={styles.closedArt}>
+          <CapsuleArt state="sealed" look={lookOf(capsule.id)} lively />
+        </div>
+        <h1 className={styles.closedTitle}>{capsule.title}</h1>
+        {capsule.author && (
+          <p className={styles.closedAuthor}>
+            <Avatar name={capsule.author} size={30} /> By {capsule.author}
+          </p>
+        )}
+
+        {capsule.isPrivate && (
+          <p className={styles.closedText}>
+            <EyeOff size={19} strokeWidth={2.4} aria-hidden="true" />
+            <span>Private: only for its maker and collaborators.</span>
+          </p>
+        )}
+
+        {isLocked ? (
+          <>
+            <p className={styles.closedText}>
+              <Lock size={19} strokeWidth={2.4} aria-hidden="true" />
+              <span>This capsule is locked. It opens on {formatOpeningDay(capsule.unlockDate)}.</span>
+            </p>
+            {capsule.unlockLocation && (
+              <p className={styles.closedText}>
+                <MapPin size={19} strokeWidth={2.4} aria-hidden="true" />
+                <span>Only at {capsule.unlockLocation}.</span>
+              </p>
+            )}
+            <div className={styles.countdown}>
+              <Countdown
+                to={capsule.unlockDate}
+                size="lg"
+                onInk
+                onDone={() => {
+                  setIsTime(true);
+                  onReload();
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <p className={styles.closedText}>
+            <MapPin size={19} strokeWidth={2.4} aria-hidden="true" />
+            <span>
+              This capsule can only be opened at {capsule.unlockLocation || 'a certain place'}. Go there, then open it
+              with your location.
+            </span>
+          </p>
+        )}
+
+        {error && <p className={styles.closedError} role="alert">{error}</p>}
+
+        <div className={styles.closedActions}>
+          {!isLocked && (
+            <button type="button" className="tc-btn tc-btn-primary tc-btn-lg" onClick={openHere} disabled={isChecking}>
+              <LocateFixed size={20} strokeWidth={2.4} />
+              {isChecking ? 'Checking...' : 'I am here'}
+            </button>
+          )}
+          {isLocked && isTime && (
+            <button type="button" className="tc-btn tc-btn-primary tc-btn-lg" onClick={onReload}>Open it now</button>
+          )}
+          <Link to="/dashboard" className="tc-btn tc-btn-glass tc-btn-lg">Go to the dashboard</Link>
+        </div>
+      </main>
+    </div>
   );
 };
 
@@ -205,80 +271,84 @@ const Reader = ({ capsule, setCapsule }) => {
 
   return (
     <div className={`${styles.viewCapsulePage} ${darkMode ? styles.darkMode : ''}`}>
+      <Backdrop mood={darkMode ? 'night' : 'calm'} />
       <ReadingProgress />
 
-      <header className={styles.viewHeader}>
-        <div className={styles.headerTop}>
-          <button type="button" className={styles.backButton} onClick={goBack}>
-            <ArrowLeft size={20} />
-            <span>Back</span>
-          </button>
+      <div className={styles.bar} role="toolbar" aria-label="Capsule">
+        <button type="button" className={styles.backButton} onClick={goBack}>
+          <ArrowLeft size={20} strokeWidth={2.4} />
+          <span>Back</span>
+        </button>
 
-          <div className={styles.headerActions}>
-            <ActionButton
-              icon={Heart}
-              title={isLiked ? 'Remove like' : 'Like'}
-              aria-pressed={isLiked}
-              className={isLiked ? styles.liked : ''}
-              onClick={() => mark('like', !isLiked)}
-            >
-              {likes > 0 && <span className={styles.likes}>{likes}</span>}
-            </ActionButton>
-            <ActionButton
-              icon={Bookmark}
-              title={isBookmarked ? 'Remove bookmark' : 'Bookmark'}
-              aria-pressed={isBookmarked}
-              className={isBookmarked ? styles.bookmarked : ''}
-              onClick={() => mark('bookmark', !isBookmarked)}
-            />
-            <div className={styles.zoomControls}>
-              <ActionButton icon={ZoomOut} title="Zoom out (Ctrl -)" disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-0.1)} />
-              <span className={styles.zoomLevel}>{Math.round(zoom * 100)}%</span>
-              <ActionButton icon={ZoomIn} title="Zoom in (Ctrl +)" disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(0.1)} />
-              <ActionButton icon={RotateCcw} title="Normal size (Ctrl 0)" onClick={reset} />
-            </div>
-            <ActionButton icon={Share2} title="Share" onClick={share} />
-            <ActionButton
-              icon={Download}
-              title="Download as a web page"
-              onClick={() => downloadPage(title, areaRef.current.querySelector('[data-slate-editor]'))}
-            />
-            <ActionButton icon={Printer} title="Print" onClick={() => window.print()} />
-            <ActionButton
-              icon={darkMode ? Sun : Moon}
-              title={darkMode ? 'Light mode' : 'Dark mode'}
-              onClick={() => setDarkMode((on) => !on)}
-            />
+        <div className={styles.barActions}>
+          <ActionButton
+            icon={Heart}
+            title={isLiked ? 'Remove like' : 'Like'}
+            aria-pressed={isLiked}
+            className={isLiked ? styles.liked : ''}
+            onClick={() => mark('like', !isLiked)}
+          >
+            {likes > 0 && <span className={styles.likes}>{likes}</span>}
+          </ActionButton>
+          <ActionButton
+            icon={Bookmark}
+            title={isBookmarked ? 'Remove bookmark' : 'Bookmark'}
+            aria-pressed={isBookmarked}
+            className={isBookmarked ? styles.bookmarked : ''}
+            onClick={() => mark('bookmark', !isBookmarked)}
+          />
+          <div className={styles.zoomControls}>
+            <ActionButton icon={ZoomOut} title="Zoom out (Ctrl -)" disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-0.1)} />
+            <span className={styles.zoomLevel}>{Math.round(zoom * 100)}%</span>
+            <ActionButton icon={ZoomIn} title="Zoom in (Ctrl +)" disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(0.1)} />
+            <ActionButton icon={RotateCcw} title="Normal size (Ctrl 0)" onClick={reset} />
           </div>
+          <ActionButton icon={Share2} title="Share" onClick={share} />
+          <ActionButton
+            icon={Download}
+            title="Download as a web page"
+            onClick={() => downloadPage(title, areaRef.current.querySelector('[data-slate-editor]'), { isDark: darkMode })}
+          />
+          <ActionButton icon={Printer} title="Print" onClick={() => window.print()} />
+          <ActionButton
+            icon={darkMode ? Sun : Moon}
+            title={darkMode ? 'Light mode' : 'Dark mode'}
+            onClick={() => setDarkMode((on) => !on)}
+          />
         </div>
+      </div>
 
-        <div className={styles.headerContent}>
-          <div className={styles.titleSection}>
-            <h1 className={styles.capsuleTitle}>{title || 'Untitled Capsule'}</h1>
-            <div className={styles.capsuleMeta}>
-              {author && (
-                <div className={styles.metaItem}>
-                  <User size={16} />
-                  <span>By {author}</span>
-                </div>
-              )}
-              {createdAt && (
-                <div className={styles.metaItem}>
-                  <Calendar size={16} />
-                  <span>{formatDay(createdAt)}</span>
-                </div>
-              )}
-            </div>
-          </div>
-          {capsule.isOwner && capsule.inMaking && (
-            <Link className={styles.editLink} to={`/create-capsule/${id}`}>Edit this draft</Link>
+      <header className={styles.viewHeader}>
+        <h1 className={styles.capsuleTitle}>{title || 'Untitled Capsule'}</h1>
+        <div className={styles.capsuleMeta}>
+          {author && (
+            <span className={styles.metaItem}>
+              <Avatar name={author} size={34} />
+              By {author}
+            </span>
+          )}
+          {createdAt && (
+            <span className={styles.metaItem}>
+              <Calendar size={18} aria-hidden="true" />
+              {formatDay(createdAt)}
+            </span>
+          )}
+          {capsule.isPrivate && (
+            <span className={styles.metaItem} title="Only for its maker and collaborators">
+              <EyeOff size={18} aria-hidden="true" /> Private
+            </span>
+          )}
+          {capsule.canEdit && (
+            <Link className={`tc-btn tc-btn-light tc-btn-sm ${styles.editLink}`} to={`/create-capsule/${id}`}>
+              <PenLine size={16} strokeWidth={2.4} /> {capsule.inMaking ? 'Edit this draft' : 'Write'}
+            </Link>
           )}
         </div>
       </header>
 
       <main className={styles.viewContent} ref={areaRef}>
         <div className={styles.zoomedPage} style={{ width: pageWidth, zoom }}>
-          <ReadOnlyCapsule content={content} className={darkMode ? styles.darkPage : ''} />
+          <ReadOnlyCapsule content={content} isDark={darkMode} />
         </div>
       </main>
 
@@ -308,12 +378,13 @@ const LoadedCapsule = ({ id }) => {
   if (!capsule) {
     return (
       <div className={styles.loadingContainer} role="status">
-        <BookOpen size={32} />
+        <Backdrop />
+        <LogoMark size={76} />
         <p>Loading capsule...</p>
       </div>
     );
   }
-  if (capsule.closed) return <ClosedCapsule capsule={capsule} onOpened={setCapsule} />;
+  if (capsule.closed) return <ClosedCapsule capsule={capsule} onOpened={setCapsule} onReload={load} />;
   return <Reader capsule={capsule} setCapsule={setCapsule} />;
 };
 

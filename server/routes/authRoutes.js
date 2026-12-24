@@ -1,7 +1,7 @@
 import express from 'express';
 import 'dotenv/config';
 import { validateRegister, validateLogin } from '../middleware/validation.js';
-import { registerUser, loginUser, logout } from '../middleware/authMiddleware.js';
+import { registerUser, loginUser, logout } from '../controllers/authController.js';
 import { signInLimiter } from '../middleware/limits.js';
 import { googleAuthStart, googleAuthCallback } from '../controllers/googleAuthController.js';
 

@@ -1,4 +1,12 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { authenticatedLoader, redirectIfAuthenticatedLoader } from './services/authenticatedLoader';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -7,8 +15,8 @@ import ViewCapsule from './pages/viewCapsule';
 import TimeCapsulePage from './pages/TimeCapsulePage';
 import ErrorPage from './pages/ErrorPage';
 import NotFoundPage from './pages/NotFoundPage';
-import './App.css'
 import Dashboard from './pages/Dashboard.jsx';
+import { MotionConfig } from 'framer-motion';
 import {Provider} from 'react-redux';
 import store from '../src/store/store.js'
 import Settings from '../src/components/Dashboard/Settings.jsx'
@@ -18,11 +26,27 @@ import MyCapsules from './components/Dashboard/MyCapsules.jsx';
 import SharedWithMe from './components/Dashboard/SharedWithMe.jsx'
 import Bookmarks from './components/Dashboard/Bookmarks.jsx'
 import Search from './components/Dashboard/Search.jsx'
+import Here from './components/Dashboard/Here.jsx'
+import Person from './components/Dashboard/Person.jsx'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import SecurityPolicy from './pages/SecurityPolicy'
 import TermsOfService from './pages/TermsOfService';
 
-const router = createBrowserRouter([
+/** A new page starts at its top. Going back is left to the browser, which knows the place. */
+const Pages = () => {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+
+  useLayoutEffect(() => {
+    if (type === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' });
+    // Only another page counts, not a search or a filter on the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  return <Outlet />;
+};
+
+const pages = [
   { 
     path: '/', 
     loader: redirectIfAuthenticatedLoader(),
@@ -54,6 +78,14 @@ const router = createBrowserRouter([
       {
         path:'explore',
         element:<Explore/>
+      },
+      {
+        path:'here',
+        element:<Here/>
+      },
+      {
+        path:'people/:id',
+        element:<Person/>
       },
       {
         path:'my-capsules',
@@ -105,13 +137,18 @@ const router = createBrowserRouter([
     path: '*',
     element: <NotFoundPage />,
   }
-].map((route) => ({ errorElement: <ErrorPage />, ...route })));
+].map((route) => ({ errorElement: <ErrorPage />, ...route }));
+
+const router = createBrowserRouter([{ element: <Pages />, children: pages }]);
 
 export default function App() {
   return (
     <>
       <Provider store={store}>
-        <RouterProvider router={router} />
+        {/* Nothing slides or grows for people who asked their system for less motion. */}
+        <MotionConfig reducedMotion="user">
+          <RouterProvider router={router} />
+        </MotionConfig>
       </Provider>
     </>
   )

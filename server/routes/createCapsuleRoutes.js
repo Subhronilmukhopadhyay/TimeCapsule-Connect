@@ -2,13 +2,14 @@ import express from 'express';
 import {
   addActivity,
   createCapsule,
+  deleteCapsule,
   getActivity,
   getCapsule,
   lockCapsule,
   setCapsuleCollab,
   updateCapsule,
 } from '../controllers/capsuleController.js';
-import authenticate from '../controllers/authController.js'; //to authenticate the before post
+import authenticate from '../middleware/authMiddleware.js'; //to authenticate the before post
 
 const router = express.Router();
 router.use(authenticate);
@@ -24,6 +25,9 @@ router.post('/', createCapsule);
 
 // Update a capsule (partial update)
 router.patch('/:id', updateCapsule);
+
+// Delete a capsule that is not locked
+router.delete('/:id', deleteCapsule);
 
 // Lock a capsule (partial update)
 router.patch('/:id/lock', lockCapsule);

@@ -57,6 +57,9 @@ export const ContentBlock = ({ attributes, children, element, readOnly = false }
   }
 };
 
+/** Whether a background is strong enough to carry dark text on a dark page: "rgba(255, 201, 201, 0.3)" is not. */
+const isStrong = (color) => !(Number.parseFloat(String(color).split(',')[3]) < 0.45);
+
 /** Renders text with its formatting. */
 export const ContentLeaf = ({ attributes, children, leaf }) => {
   if (leaf.bold) children = <strong>{children}</strong>;
@@ -65,12 +68,15 @@ export const ContentLeaf = ({ attributes, children, leaf }) => {
   if (leaf.strikethrough) children = <s>{children}</s>;
   if (leaf.code) children = <code className={styles.inlineCode}>{children}</code>;
 
+  const background = leaf.highlight || leaf.backgroundColor;
   const style = {};
   if (leaf.fontFamily) style.fontFamily = leaf.fontFamily;
   if (leaf.fontSize) style.fontSize = leaf.fontSize;
-  if (leaf.color) style.color = leaf.color;
-  if (leaf.backgroundColor) style.backgroundColor = leaf.backgroundColor;
-  if (leaf.highlight) style.backgroundColor = leaf.highlight;
+  if (leaf.color) Object.assign(style, { color: leaf.color, '--text-color': leaf.color });
+  if (background) style.backgroundColor = background;
 
-  return <span {...attributes} style={style}>{children}</span>;
+  // The dark page changes these two, because they were chosen for a white one.
+  const classes = [leaf.color && styles.colored, background && isStrong(background) && styles.marked].filter(Boolean);
+
+  return <span {...attributes} className={classes.join(' ') || undefined} style={style}>{children}</span>;
 };

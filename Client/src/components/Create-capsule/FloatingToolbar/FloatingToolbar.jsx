@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { Bold, Italic, Link, Underline } from 'lucide-react';
 import { Editor, Range } from 'slate';
 import { ReactEditor, useFocused, useSlate } from 'slate-react';
 import { isMarkActive, markValue, setMark, toggleMark } from '../../../services/editor-utils';
 import { insertLink, isLinkActive, unwrapLink } from '../../../services/withMedia';
-import { TEXT_COLORS } from '../SidebarLeft/sidebar-components/Colors';
+import { TEXT_COLORS } from '../../../services/text-colors';
 import styles from './FloatingToolbar.module.css';
 
 const GAP = 10;
@@ -98,27 +99,26 @@ const FloatingToolbar = () => {
   return (
     <div className={styles.floatingToolbar} ref={toolbarRef} role="toolbar" aria-label="Format the selected text">
       <ToolButton title="Bold" active={isMarkActive(editor, 'bold')} onPress={() => toggleMark(editor, 'bold')}>
-        <strong>B</strong>
+        <Bold size={18} strokeWidth={2.6} />
       </ToolButton>
       <ToolButton title="Italic" active={isMarkActive(editor, 'italic')} onPress={() => toggleMark(editor, 'italic')}>
-        <em>I</em>
+        <Italic size={18} />
       </ToolButton>
       <ToolButton title="Underline" active={isMarkActive(editor, 'underline')} onPress={() => toggleMark(editor, 'underline')}>
-        <u>U</u>
+        <Underline size={18} />
       </ToolButton>
       <ToolButton title="Text color" active={showColors} onPress={() => setShowColors((open) => !open)}>
-        <span style={{ borderBottom: `3px solid ${color ?? '#1f2430'}`, lineHeight: 1.1 }}>A</span>
+        <span className={styles.letter} style={{ '--color': color ?? '#fff' }}>A</span>
       </ToolButton>
       <ToolButton title="Link" active={isLinkActive(editor)} onPress={toggleLink}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-        </svg>
+        <Link size={18} />
       </ToolButton>
 
       {showColors && (
         <div className={styles.colors}>
-          <ToolButton title="Default color" active={!color} onPress={() => setMark(editor, 'color', null)}>A</ToolButton>
+          <ToolButton title="Default color" active={!color} onPress={() => setMark(editor, 'color', null)}>
+            <span className={styles.letter} style={{ '--color': 'transparent' }}>A</span>
+          </ToolButton>
           {TEXT_COLORS.map(({ value, name }) => (
             <ToolButton key={value} title={name} active={color === value} onPress={() => setMark(editor, 'color', value)}>
               <span className={styles.swatch} style={{ backgroundColor: value }} />

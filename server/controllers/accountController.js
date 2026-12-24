@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import { pool } from '../config/db.js';
 import { CLOSE } from '../live/closeCodes.js';
 import { rooms } from '../live/index.js';
-import { findUserById, publicUser } from '../middleware/authMiddleware.js';
+import { findUserById, publicUser } from './authController.js';
 import Activity from '../models/activity.js';
 import Capsule from '../models/capsule.js';
 import LiveDoc from '../models/liveDoc.js';

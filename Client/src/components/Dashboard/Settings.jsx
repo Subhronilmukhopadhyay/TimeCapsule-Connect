@@ -1,27 +1,32 @@
 import { useState } from 'react';
+import { motion as Motion } from 'framer-motion';
 import ProfileSettings from './Settings/ProfileSettings'
 import DeleteAccount from './Settings/DeleteAccount';
+import PageTitle from './PageTitle';
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState('profile');
 
   return (
-    <div className="w-full max-w-4xl mx-auto bg-white shadow rounded-lg p-6">
-      <h2 className="text-2xl font-bold mb-6">Settings</h2>
+    <div className="mx-auto max-w-4xl">
+      <PageTitle title="Settings" />
 
       {/* Tab Selector */}
-      <div className="flex space-x-4 border-b mb-6">
+      <div className="mb-6 flex w-fit max-w-full gap-1 rounded-full border border-white/90 bg-white/75 p-1.5 shadow-card">
         {['profile', 'delete account'].map((tab) => (
           <button
             key={tab}
+            type="button"
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`pb-2 px-4 capitalize border-b-2 ${
-              activeTab === tab
-                ? 'border-blue-500 text-blue-600 font-medium'
-                : 'border-transparent text-gray-600 hover:text-blue-600'
+            className={`relative h-11 rounded-full px-5 font-bold transition-colors first-letter:uppercase ${
+              activeTab === tab ? 'text-white' : 'text-soft hover:text-ink'
             }`}
           >
-            {tab}
+            {activeTab === tab && (
+              <Motion.span layoutId="settings-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 460, damping: 38 }} />
+            )}
+            <span className="relative block first-letter:uppercase">{tab}</span>
           </button>
         ))}
       </div>

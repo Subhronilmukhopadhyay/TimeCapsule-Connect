@@ -1,0 +1,50 @@
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lid,
+.base,
+.band {
+  transition: transform 0.6s var(--ease-spring), opacity 0.3s ease;
+}
+
+/* Wherever something marked data-capsule is pointed at, its capsule stirs. */
+:global([data-capsule]:hover) .lid,
+:global([data-capsule]:focus-visible) .lid,
+:global([data-capsule]:has(a:focus-visible)) .lid {
+  transform: translateY(-9px);
+}
+
+:global([data-capsule]:hover) .base,
+:global([data-capsule]:focus-visible) .base,
+:global([data-capsule]:has(a:focus-visible)) .base {
+  transform: translateY(9px);
+}
+
+.lively .bob {
+  animation: bob 6s ease-in-out infinite;
+}
+
+.lively .shadow {
+  transform-origin: 160px 222px;
+  animation: shrink 6s ease-in-out infinite;
+}
+
+.lively .drift {
+  animation: drift 5.5s ease-in-out calc(var(--order) * -1.4s) infinite;
+}
+
+@keyframes bob {
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes shrink {
+  50% { transform: scale(0.86); opacity: 0.7; }
+}
+
+@keyframes drift {
+  50% { transform: translateY(-7px) rotate(5deg); }
+}

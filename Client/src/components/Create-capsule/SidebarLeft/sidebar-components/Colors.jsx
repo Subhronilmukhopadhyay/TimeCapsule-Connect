@@ -1,20 +1,8 @@
 import React, { useState } from 'react';
 import { useSlate } from 'slate-react';
 import { markValue, setMark } from '../../../../services/editor-utils';
+import { BACKGROUND_COLORS, TEXT_COLORS } from '../../../../services/text-colors';
 import styles from './Colors.module.css';
-
-export const TEXT_COLORS = [
-  { value: '#ff0000', name: 'Red' },
-  { value: '#0000ff', name: 'Blue' },
-  { value: '#00cc00', name: 'Green' },
-  { value: '#ff9900', name: 'Orange' },
-];
-const BACKGROUND_COLORS = [
-  { value: '#ffc9c9', name: 'Red' },
-  { value: '#c5cdff', name: 'Blue' },
-  { value: '#c3f0c3', name: 'Green' },
-  { value: '#ffe9a8', name: 'Yellow' },
-];
 
 // Convert HEX to RGBA
 const hexToRgba = (hex, alpha) => {
@@ -53,54 +41,51 @@ const Colors = () => {
   };
 
   return (
-    <div className={styles.toolSection}>
-      <h3>Colors</h3>
+    <section>
+      <h2>Colors</h2>
 
-      <div className={styles.colorRow}>
-        <span>Text</span>
-        <div className={styles.colorOptions}>
-          <ColorButton name="Default text color" selected={!textColor} onPick={() => setMark(editor, 'color', null)} />
-          {TEXT_COLORS.map(({ value, name }) => (
-            <ColorButton
-              key={value}
-              color={value}
-              name={`${name} text`}
-              selected={textColor === value}
-              onPick={() => setMark(editor, 'color', value)}
-            />
-          ))}
-        </div>
+      <h3 className={styles.kind}>Text</h3>
+      <div className={styles.colorOptions}>
+        <ColorButton name="Default text color" selected={!textColor} onPick={() => setMark(editor, 'color', null)} />
+        {TEXT_COLORS.map(({ value, name }) => (
+          <ColorButton
+            key={value}
+            color={value}
+            name={`${name} text`}
+            selected={textColor === value}
+            onPick={() => setMark(editor, 'color', value)}
+          />
+        ))}
       </div>
 
-      <div className={styles.colorRow}>
-        <span>Background</span>
-        <div className={styles.colorOptions}>
-          <ColorButton name="No background" selected={!background} onPick={() => setMark(editor, 'backgroundColor', null)} />
-          {BACKGROUND_COLORS.map(({ value, name }) => (
-            <ColorButton
-              key={value}
-              color={value}
-              name={`${name} background`}
-              selected={sameColor(background, value)}
-              onPick={() => setMark(editor, 'backgroundColor', hexToRgba(value, opacity / 100))}
-            />
-          ))}
-        </div>
+      <h3 className={styles.kind}>Background</h3>
+      <div className={styles.colorOptions}>
+        <ColorButton name="No background" selected={!background} onPick={() => setMark(editor, 'backgroundColor', null)} />
+        {BACKGROUND_COLORS.map(({ value, name }) => (
+          <ColorButton
+            key={value}
+            color={value}
+            name={`${name} background`}
+            selected={sameColor(background, value)}
+            onPick={() => setMark(editor, 'backgroundColor', hexToRgba(value, opacity / 100))}
+          />
+        ))}
       </div>
 
-      <div className={styles.sliderSection}>
-        <label htmlFor="bgOpacity">Background strength: {opacity}%</label>
-        <input
-          type="range"
-          id="bgOpacity"
-          min="10"
-          max="100"
-          value={opacity}
-          onChange={(event) => changeOpacity(Number(event.target.value))}
-          className={styles.slider}
-        />
-      </div>
-    </div>
+      <label className={styles.strength} htmlFor="bgOpacity">
+        <span>Background strength</span>
+        <span className={styles.percent}>{opacity}%</span>
+      </label>
+      <input
+        type="range"
+        id="bgOpacity"
+        min="10"
+        max="100"
+        value={opacity}
+        onChange={(event) => changeOpacity(Number(event.target.value))}
+        className="tc-range"
+      />
+    </section>
   );
 };
 

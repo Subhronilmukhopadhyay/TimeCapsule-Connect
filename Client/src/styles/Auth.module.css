@@ -1,0 +1,98 @@
+/* What the sign-in and sign-up forms have in common. */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 18px;
+  color: var(--color-muted);
+  font-size: 0.93rem;
+  font-weight: 500;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+.submit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.error {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.8rem 1rem;
+  border-radius: 18px;
+  background: #ffe6ea;
+  color: #a30f30;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.oauthError {
+  margin-top: 12px;
+}
+
+.other {
+  margin-top: 1.4rem;
+  color: var(--color-soft);
+  text-align: center;
+}
+
+.other a,
+.policy a {
+  color: var(--color-jamun-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--color-jamun-glow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.other a:hover,
+.policy a:hover {
+  text-decoration-color: currentColor;
+}
+
+.policy {
+  margin-top: 0.8rem;
+  color: var(--color-muted);
+  font-size: 0.89rem;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.policy a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

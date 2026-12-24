@@ -4,7 +4,7 @@ import Activity from './sidebar-components/ActivityFeed';
 import styles from './RightSidebar.module.css';
 
 const RightSidebar = ({ isOpen }) => (
-  <aside className={`${styles.rightSidebar} ${isOpen ? styles.open : ''}`}>
+  <aside className={`${styles.rightSidebar} ${isOpen ? styles.open : ''}`} aria-label="People and activity">
     <Collaborators />
     <Activity />
   </aside>

@@ -1,0 +1,15 @@
+.powder {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.burst {
+  aspect-ratio: 1;
+  mask: url('../../assets/powder-burst.webp') center / 100% 100% no-repeat;
+}
+
+.plume {
+  aspect-ratio: 5 / 3;
+  mask: url('../../assets/powder-plume.webp') center / 100% 100% no-repeat;
+}

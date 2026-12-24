@@ -1,16 +1,34 @@
+import { useCallback, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { useLoad } from '../../services/useLoad';
-import { CapsuleSections, Loaded } from './CapsuleGrid';
+import { Loaded } from './CapsuleGrid';
+import CapsuleSections from './CapsuleSections';
+import DeleteCapsule from './DeleteCapsule';
+import PageTitle from './PageTitle';
 
 const MyCapsules = () => {
-  const request = useLoad('/view/capsule/user');
+  const request = useLoad('/view/capsule/user/overview');
+  const [asking, setAsking] = useState(null); // the capsule that may be deleted
+  const [deleted, setDeleted] = useState([]); // so that the list does not have to load again
+
+  const close = useCallback(() => setAsking(null), []);
+  const handleDeleted = () => {
+    setDeleted((capsules) => [...capsules, asking]);
+    setAsking(null);
+  };
 
   return (
-    <div className="p-4">
-      <h2 className="text-2xl font-bold mb-4">My Capsules</h2>
+    <>
+      <PageTitle title="My capsules">Everything you made, from first drafts to the ones that have opened.</PageTitle>
       <Loaded request={request}>
-        {(capsules) => <CapsuleSections capsules={capsules} />}
+        {({ counts }) => (
+          <CapsuleSections path="/view/capsule/user" counts={counts} onDelete={setAsking} deleted={deleted} />
+        )}
       </Loaded>
-    </div>
+      <AnimatePresence>
+        {asking && <DeleteCapsule key={asking.id} capsule={asking} onDeleted={handleDeleted} onClose={close} />}
+      </AnimatePresence>
+    </>
   );
 };
 

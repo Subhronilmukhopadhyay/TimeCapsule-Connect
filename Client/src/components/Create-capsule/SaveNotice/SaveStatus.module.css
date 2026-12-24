@@ -1,0 +1,25 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.status svg {
+  flex: none;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status[data-look='saved'] { color: var(--color-peacock-deep); }
+.status[data-look='saving'] { color: var(--color-jamun-deep); }
+.status[data-look='waiting'],
+.status[data-look='unsaved'] { color: var(--color-marigold-deep); }
+.status[data-look='failed'] { color: #b01037; }
+
+.status[data-look='saving'] svg {
+  animation: tc-spin 0.9s linear infinite;
+}

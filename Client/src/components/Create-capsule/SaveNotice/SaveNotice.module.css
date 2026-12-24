@@ -1,32 +1,42 @@
 .notice {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 16px;
-  padding: 8px 20px;
-  background-color: #fff7e0;
-  border-bottom: 1px solid #ecd9a0;
-  color: #5c4708;
-  font-size: 14px;
+  gap: 8px 18px;
+  padding: 10px 22px;
+  border-radius: 26px;
+  background-color: var(--color-marigold-tint);
+  box-shadow: inset 0 0 0 1px #f7d592;
+  color: #6b3e00;
+  font-weight: 600;
 }
 
 .problem {
-  background-color: #fdeeec;
-  border-color: #f0c2bd;
-  color: #8c2a21;
+  background-color: #ffe6ea;
+  box-shadow: inset 0 0 0 1px #ffc0cb;
+  color: #a30f30;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 8px;
 }
 
 .actions button,
 .actions a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  background-color: #a30f30;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  transition: background-color 0.2s ease;
+}
+
+.actions button:hover,
+.actions a:hover {
+  background-color: #7f0a24;
 }

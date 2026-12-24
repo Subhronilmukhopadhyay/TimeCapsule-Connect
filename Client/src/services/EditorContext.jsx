@@ -73,12 +73,13 @@ const EditorContext = createContext();
  *
  * @param {object} props
  * @param {string} [props.initialId] - the capsule to open; without it a new one is started
+ * @param {string} [props.initialTitle] - the title a new one starts with
  * @param {{id: string, name: string}} props.currentUser
  * @param {(id: string) => void} props.onCreated - called when a new capsule got its id
  */
-export const EditorProvider = ({ children, initialId, currentUser, onCreated }) => {
+export const EditorProvider = ({ children, initialId, initialTitle = DEFAULT_TITLE, currentUser, onCreated }) => {
   // Everything the save queue needs, always up to date and without re-rendering.
-  const current = useRef({ id: initialId ?? null, revision: 0, title: DEFAULT_TITLE, editor: null, live: null });
+  const current = useRef({ id: initialId ?? null, revision: 0, title: initialTitle, editor: null, live: null });
   const [tracker] = useState(createActivityTracker);
   const recordRef = useRef(null);
   const onCreatedRef = useRef(onCreated);
@@ -94,7 +95,7 @@ export const EditorProvider = ({ children, initialId, currentUser, onCreated }) 
     initialId ? null : { key: 0, editor: createPlainEditor((...change) => recordRef.current(...change)), initialValue: STARTER_CONTENT }
   );
   const [capsuleId, setCapsuleId] = useState(initialId ?? null);
-  const [title, setTitleState] = useState(DEFAULT_TITLE);
+  const [title, setTitleState] = useState(initialTitle);
   const [isOwner, setIsOwner] = useState(true);
   const [isSwitching, setIsSwitching] = useState(false);
   const [saveStatus, setSaveStatus] = useState({ state: 'new' });

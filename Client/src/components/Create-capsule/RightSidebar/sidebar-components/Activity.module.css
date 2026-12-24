@@ -1,71 +1,100 @@
 /* components/create-capsule/sidebar/Activity.module.css */
 .title {
-  margin-bottom: 12px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 12px 4px;
+  font-size: 1.02rem;
+  font-weight: 700;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .chip {
   max-width: 100%;
-  padding: 3px 10px;
-  border: 1px solid #dcdfe8;
-  border-radius: 12px;
-  background-color: #fff;
-  color: #4b5163;
-  font-size: 12px;
+  padding: 0.36rem 0.85rem;
   overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--color-mist);
+  color: var(--color-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.chipActive {
-  border-color: #4a6ef5;
-  background-color: #e9efff;
-  color: #345bdb;
+.chip:hover {
+  background-color: var(--color-jamun-tint);
+  color: var(--color-jamun-deep);
+}
+
+.chipActive,
+.chipActive:hover {
+  background-color: var(--color-ink);
+  color: #fff;
 }
 
 .day {
-  margin: 14px 0 8px;
-  font-size: 12px;
+  margin: 16px 0 10px 4px;
+  color: var(--color-muted);
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #6b7280;
+}
+
+/* A thread through the day, with a face for every line. */
+.lines {
+  position: relative;
+}
+
+.lines::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 30px;
+  left: 15px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--color-line);
 }
 
 .activityItem {
+  position: relative;
   display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-  font-size: 13px;
+  gap: 11px;
+  padding-bottom: 16px;
+  font-size: 0.93rem;
   line-height: 1.45;
+}
+
+.face {
+  outline: 3px solid #fff;
 }
 
 .activityBody {
   min-width: 0;
+  padding-top: 4px;
   overflow-wrap: anywhere;
 }
 
 .detail {
-  color: #4b5163;
   display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-soft);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
 .activityTime {
-  font-size: 12px;
-  color: #6b7280;
+  color: var(--color-muted);
+  font-size: 0.85rem;
 }
 
 .noActivity {
-  font-size: 13px;
-  color: #6b7280;
+  margin-left: 4px;
+  color: var(--color-muted);
+  font-size: 0.93rem;
+  line-height: 1.5;
 }

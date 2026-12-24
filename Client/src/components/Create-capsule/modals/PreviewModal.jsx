@@ -1,33 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { Eye, X } from 'lucide-react';
 import { useEditor } from '../../../services/EditorContext';
 import ReadOnlyCapsule from '../Content/ReadOnlyCapsule';
+import Dialog from './Dialog';
 import styles from './Modals.module.css';
 
 const PreviewModal = ({ onClose }) => {
   const { title, editor } = useEditor();
   const [content] = useState(() => editor.children);
 
-  useEffect(() => {
-    const onKey = (event) => event.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div className={`${styles.modalOverlay} ${styles.previewModal}`}>
-      <div className={styles.modalContent} role="dialog" aria-modal="true" aria-label="Preview">
-        <div className={styles.modalHeader}>
-          <h2>{title || 'Untitled Capsule'}</h2>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Close">×</button>
-        </div>
-        <div className={styles.previewContent}>
-          <ReadOnlyCapsule content={content} />
-        </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.primaryBtn} onClick={onClose}>Close Preview</button>
-        </div>
+    <Dialog label="Preview" onClose={onClose} className={styles.preview}>
+      <header className={styles.previewBar}>
+        <Eye size={20} aria-hidden="true" />
+        <span className={styles.previewLabel}>This is how it will be read</span>
+        <button type="button" className="tc-btn tc-btn-glass tc-btn-sm" onClick={onClose}>
+          <X size={17} strokeWidth={2.6} /> Close preview
+        </button>
+      </header>
+      <div className={styles.previewContent} tabIndex={0} role="region" aria-label="The capsule">
+        <h2>{title || 'Untitled Capsule'}</h2>
+        <ReadOnlyCapsule content={content} />
       </div>
-    </div>
+    </Dialog>
   );
 };
 

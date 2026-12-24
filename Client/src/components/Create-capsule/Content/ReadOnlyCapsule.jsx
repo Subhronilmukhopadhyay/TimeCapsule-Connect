@@ -30,7 +30,7 @@ const ReadOnlyMedia = ({ attributes, children, element }) => {
 };
 
 /** A capsule as it is read: the same page as in the editor, without the tools. */
-const ReadOnlyCapsule = ({ content, className = '' }) => {
+const ReadOnlyCapsule = ({ content, isDark = false }) => {
   const [editor] = useState(() => withReact(withMedia(createEditor())));
 
   const renderElement = useCallback(
@@ -43,7 +43,7 @@ const ReadOnlyCapsule = ({ content, className = '' }) => {
     <Slate editor={editor} initialValue={content}>
       <Editable
         readOnly
-        className={`${styles.page} ${className}`}
+        className={`${styles.page} ${isDark ? styles.dark : ''}`}
         renderElement={renderElement}
         renderLeaf={renderLeaf}
       />

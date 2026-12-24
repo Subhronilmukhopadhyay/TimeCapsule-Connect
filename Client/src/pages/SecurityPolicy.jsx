@@ -1,80 +1,87 @@
 import React from 'react';
+import PolicyLayout, { PolicySection } from '../components/Policy/PolicyLayout';
 
+/** Says only what the code does. Whoever changes that behaviour has to change this page too. */
 const SecurityPage = () => {
   return (
-    <div className="bg-gray-50 text-gray-800 min-h-screen">
-      <header className="bg-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-indigo-600">TimeCapsule Connect</h1>
-          <a href="/" className="text-indigo-500 hover:underline">Back to Home</a>
-        </div>
-      </header>
+    <PolicyLayout
+      title="Information Security"
+      date={<>Last Updated: <strong>December 24, 2026</strong></>}
+      intro={
+        <>
+          This page says what TimeCapsule Connect does today to protect your account and your capsules, and where that
+          protection ends.
+        </>
+      }
+    >
+      <PolicySection title="Your Account">
+        <ul>
+          <li>We store your password only as a bcrypt hash, never as readable text. New passwords need at least 8 characters.</li>
+          <li>If you sign in with Google, we never see your Google password. We ask Google only for your basic profile: name, email address, and picture.</li>
+          <li>After 10 failed sign-in attempts for one email address from the same network, sign-in is blocked there for up to 15 minutes.</li>
+          <li>If you leave without signing out, your sign-in ends by itself within an hour.</li>
+          <li>If your account has a password, you need it to change the password or delete the account.</li>
+          <li>Other people see your name. Your email address is shown only to you.</li>
+        </ul>
+      </PolicySection>
 
-      <main className="max-w-4xl mx-auto px-6 py-10">
-        <h2 className="text-3xl font-semibold text-gray-900 mb-6">Information Security</h2>
-        <p className="mb-4">Last Updated: <strong>July 19, 2025</strong></p>
+      <PolicySection title="Who Can Open a Capsule">
+        <ul>
+          <li>Only you can open your draft. While live editing is on, anyone who is signed in and has the link can read and change it.</li>
+          <li>When you lock a capsule, you choose who can open it: everyone who is signed in, or only you and the people who joined its live editing. Capsules locked before this choice existed are for everyone.</li>
+          <li>Until the unlock date, the app shows nobody what is inside, not even you, and nobody can change it.</li>
+          <li>If a locked capsule is for everyone, others can already see its title, your name, its unlock date, and its place.</li>
+          <li>If a capsule is tied to a place, each reader has to be within 500 metres of it once. Our server compares the location and does not save it.</li>
+        </ul>
+      </PolicySection>
 
-        <p className="mb-6">
-          At TimeCapsule Connect, safeguarding your data is our highest priority. Below is a summary of the security
-          measures, practices, and tools we’ve implemented to protect your information and ensure privacy by design.
+      <PolicySection title="Pictures and Other Files">
+        <ul>
+          <li>The files you add are stored in Google Drive. The app gives their addresses only to people who may open the capsule.</li>
+          <li><strong>Anyone who has the direct address of a file can open it without signing in, even while the capsule is locked.</strong> Do not add files that have to stay secret.</li>
+          <li>We do not check files for viruses. Open files only from people you trust.</li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="Your Connection">
+        <ul>
+          <li>The site uses HTTPS, so what you send and receive is encrypted on the way.</li>
+          <li>The cookie that keeps you signed in cannot be read by scripts and is sent only over HTTPS.</li>
+          <li>Other websites cannot make changes in your name. Every change needs a code that only this site receives.</li>
+          <li>What people write is treated as text. Pages do not run it as code, and the database does not run it as a command.</li>
+          <li>The number of requests one person or network can make in 15 minutes is limited.</li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="Deleting and Downloading">
+        <ul>
+          <li>You can delete a draft or a capsule that has unlocked. A locked capsule stays until its unlock date, unless you delete your account.</li>
+          <li>When you delete a capsule, its files go to the trash in Google Drive, unless another capsule uses them. Google deletes them for good after 30 days. Until then, their direct addresses can still work.</li>
+          <li>Deleting your account removes your profile and all your capsules, including locked ones. What you wrote in other people’s capsules stays. <strong>The files you added also stay in Google Drive, and their direct addresses keep working.</strong></li>
+          <li>You can download a capsule as a web page while you are reading it. Its pictures and files stay online. You cannot download everything at once.</li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="Where the Protection Ends">
+        <ul>
+          <li>The app does not encrypt capsules before storing them. The people who run the site could read them, even while they are locked.</li>
+          <li>The place of a capsule is checked with the location that the reader’s device reports. Someone who fakes it can open the capsule from elsewhere.</li>
+          <li>Changing your password does not sign out your other devices. Sign out on each of them.</li>
+          <li>The app makes no backups of its own. Keep a copy of anything you cannot replace.</li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="Reporting a Problem">
+        <p>
+          If you find a security problem, tell us on the{' '}
+          <a href="https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/issues" target="_blank" rel="noopener noreferrer">
+            issues page of the project on GitHub
+          </a>
+          . Everyone can read that page, so leave out passwords, personal details, and the exact steps, and ask how to send
+          the rest privately.
         </p>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">1. Data Encryption</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>All data in transit is secured using <strong>HTTPS (TLS 1.2+)</strong>.</li>
-          <li>Sensitive user data is encrypted at rest using AES-256 where applicable.</li>
-          <li>JWT tokens are signed with secure, rotating secrets.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">2. Authentication & Authorization</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>Secure login system using hashed passwords (bcrypt).</li>
-          <li>Token-based access control with automatic expiration.</li>
-          <li>Rate limiting, account lockout, and bot protection mechanisms in place.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">3. Content & Input Security</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>All user inputs are validated and sanitized using <code>express-validator</code> and <code>DOMPurify</code>.</li>
-          <li>Protection against XSS, CSRF, and injection attacks.</li>
-          <li>Cookies are set with <code>HttpOnly</code>, <code>SameSite</code>, and <code>Secure</code> attributes.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">4. Server & API Protection</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>Hardened Express server using <code>helmet()</code> middleware.</li>
-          <li>Cross-Origin Resource Sharing (CORS) configured for controlled access.</li>
-          <li>Strict Content Security Policy (CSP) and prevention of clickjacking using frameguard.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">5. Resilience & Monitoring</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>Automated rate limiting and IP-based throttling to prevent abuse.</li>
-          <li>System logs and user actions are monitored for anomalies and breaches.</li>
-          <li>Uptime and health checks in place for infrastructure stability.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">6. Data Access & Privacy</h3>
-        <ul className="list-disc ml-6 mb-4 space-y-1">
-          <li>Only authorized personnel can access user data — audited and logged.</li>
-          <li>User content is not used for training, marketing, or profiling without explicit consent.</li>
-          <li>You can delete or export your capsule data at any time.</li>
-        </ul>
-
-        <h3 className="text-2xl font-semibold text-indigo-600 mt-8 mb-2">7. Responsible Disclosure</h3>
-        <p className="mb-4">
-          If you discover a vulnerability, please report it responsibly at
-          <a href="mailto:security@timecapsuleconnect.com" className="text-indigo-600 hover:underline"> security@timecapsuleconnect.com</a>.
-          We appreciate ethical disclosure and take all reports seriously.
-        </p>
-      </main>
-
-      <footer className="bg-white shadow-md mt-16">
-        <div className="max-w-4xl mx-auto px-6 py-6 text-sm text-center text-gray-500">
-          &copy; 2025 TimeCapsule Connect. All rights reserved.
-        </div>
-      </footer>
-    </div>
+      </PolicySection>
+    </PolicyLayout>
   );
 };
 

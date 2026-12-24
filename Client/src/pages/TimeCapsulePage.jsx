@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { AnimatePresence } from 'framer-motion';
 import { Slate } from 'slate-react';
 
 import { EditorProvider, useEditor } from '../services/EditorContext';
@@ -9,6 +10,8 @@ import { formatOpeningDay } from '../services/dates';
 
 // Capsule UI Components
 import Message from '../components/Message/Message';
+import Backdrop from '../components/Shared/Backdrop';
+import { LogoMark } from '../components/Shared/Logo';
 import NavBar from '../components/Create-capsule/Navbar/Navbar';
 import SaveNotice from '../components/Create-capsule/SaveNotice/SaveNotice';
 import LeftSidebar from '../components/Create-capsule/SidebarLeft/SidebarLeft';
@@ -48,6 +51,7 @@ const OpeningProblem = ({ error, capsuleId, onRetry }) => {
       const { unlockDate } = error.details ?? {};
       return (
         <Message
+          art="sealed"
           title="This capsule is locked"
           text={unlockDate ? `It opens on ${formatOpeningDay(unlockDate)}.` : 'It cannot be changed any more.'}
         >
@@ -56,6 +60,8 @@ const OpeningProblem = ({ error, capsuleId, onRetry }) => {
         </Message>
       );
     }
+    case 'place':
+      return <Message title="This capsule opens at a place" text={`${error.message}.`}>{reading}{dashboard}</Message>;
     case 'not-allowed':
       return <Message title="You cannot edit this capsule" text={error.message}>{dashboard}{reading}</Message>;
     case 'not-found':
@@ -84,7 +90,13 @@ const CreateCapsuleContent = () => {
   const toggleDrawer = (name) => setDrawer((open) => (open === name ? null : name));
 
   if (opening.state === 'loading') {
-    return <div className={styles.loadingContainer} role="status">Loading capsule...</div>;
+    return (
+      <div className={styles.loadingContainer} role="status">
+        <Backdrop />
+        <LogoMark size={76} />
+        Loading capsule...
+      </div>
+    );
   }
   if (opening.state === 'failed') {
     return <OpeningProblem error={opening.error} capsuleId={capsuleId} onRetry={reopen} />;
@@ -98,6 +110,7 @@ const CreateCapsuleContent = () => {
       onValueChange={handleContentChange}
     >
       <LeaveGuard />
+      <Backdrop />
       <div className={styles.createCapsulePage}>
         <NavBar
           onPreview={() => setModal('preview')}
@@ -119,8 +132,10 @@ const CreateCapsuleContent = () => {
         <FloatingToolbar />
 
         {/* Conditional modals */}
-        {modal === 'preview' && <PreviewModal onClose={closeModal} />}
-        {modal === 'lock' && <LockModal onClose={closeModal} />}
+        <AnimatePresence>
+          {modal === 'preview' && <PreviewModal key="preview" onClose={closeModal} />}
+          {modal === 'lock' && <LockModal key="lock" onClose={closeModal} />}
+        </AnimatePresence>
       </div>
     </Slate>
   );
@@ -149,7 +164,13 @@ const CreateCapsule = () => {
     navigate(`/create-capsule/${newId}`, { replace: true, state: { editorKey } });
 
   return (
-    <EditorProvider key={editorKey} initialId={id} currentUser={currentUser} onCreated={handleCreated}>
+    <EditorProvider
+      key={editorKey}
+      initialId={id}
+      initialTitle={location.state?.title}
+      currentUser={currentUser}
+      onCreated={handleCreated}
+    >
       <CreateCapsuleContent />
     </EditorProvider>
   );

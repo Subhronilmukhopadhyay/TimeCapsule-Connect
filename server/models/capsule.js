@@ -1,4 +1,8 @@
 import { Schema, model } from "mongoose";
+import { AUDIENCES } from "../utils/capsuleAccess.js";
+
+/** The index behind "what is around me". Named in the query, because the database could pick a slower one. */
+export const HERE_INDEX = { cells: 1, opens: -1 };
 
 // Mongoose silently drops any field that is not listed here, so a new block
 // property in the editor has to be added or it is lost on save.
@@ -104,7 +108,7 @@ const capsuleSchema = new Schema ({
     lockLocation: {
         type: String,
     },
-    // 👇 GeoJSON-compatible coordinates for geospatial queries
+    // GeoJSON: longitude first.
     coordinates: {
         type: {
             type: String,
@@ -113,6 +117,7 @@ const capsuleSchema = new Schema ({
         },
         coordinates: {
             type: [Number], // [lng, lat]
+            default: undefined, // an empty list is not a place
             validate: {
                 validator: function (val) {
                     return val.length === 2 &&
@@ -141,12 +146,52 @@ const capsuleSchema = new Schema ({
     owner: {
         type: Number,
         required: true,
-        index: true
+    },
+    // Who it is for once it is locked. See utils/capsuleAccess.js.
+    audience: {
+        type: String,
+        enum: AUDIENCES,
+    },
+
+    // What lists and search need, worked out on every save. See utils/capsuleFacts.js.
+    card: {
+        type: new Schema({ excerpt: String, imageUrl: String }, { _id: false }),
+    },
+    // Missing in capsules of an older version until they are updated. See utils/capsuleUpdate.js.
+    files: {
+        type: [String],
+        default: undefined,
+    },
+    searchKeys: {
+        type: [String],
+        default: undefined,
+    },
+    // When it opens, and its id. Drafts have none.
+    opens: {
+        type: String,
+    },
+    // The squares of the map its place is in. See utils/places.js.
+    cells: {
+        type: [String],
+        default: undefined,
     },
 })
 
-// 👇 Geospatial index for coordinates
-capsuleSchema.index({ coordinates: '2dsphere' }, { sparse: true }); 
+// Lists for everyone. Each holds only what everyone may see, already in the order it is shown.
+const forEveryone = { audience: 'everyone' };
+capsuleSchema.index({ opens: -1 }, { partialFilterExpression: forEveryone });
+capsuleSchema.index({ searchKeys: 1, opens: -1 }, { partialFilterExpression: forEveryone });
+capsuleSchema.index({ owner: 1, opens: -1 }, { partialFilterExpression: forEveryone });
+capsuleSchema.index(HERE_INDEX, { partialFilterExpression: { ...forEveryone, cells: { $exists: true } } });
+
+// Lists of one person.
+capsuleSchema.index({ owner: 1, lastEdited: -1, _id: -1 });
+capsuleSchema.index({ collaborators: 1, lastEdited: -1, _id: -1 });
+capsuleSchema.index({ bookmarks: 1, createdAt: -1, _id: -1 });
+
+// Which capsules use a file, and which have to be opened by the scheduled job.
+capsuleSchema.index({ files: 1 });
+capsuleSchema.index({ lockDate: 1 }, { partialFilterExpression: { locked: true } });
 
 const Capsule = model('Capsule', capsuleSchema);
 export default Capsule;

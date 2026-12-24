@@ -1,71 +1,79 @@
 import React from 'react';
+import { Bold, Italic, List, ListOrdered, Quote, Strikethrough, Underline } from 'lucide-react';
 import { useSlate } from 'slate-react';
 import { toggleMark, toggleBlock, isMarkActive, isBlockActive } from '../../../../services/editor-utils';
 import styles from './TextFormatting.module.css';
 
-const MarkButton = ({ format, label, children }) => {
+/** Every kind of text, shown the way it looks on the page. */
+const BLOCKS = [
+  { format: 'heading-one', label: 'Heading 1', look: styles.heading1 },
+  { format: 'heading-two', label: 'Heading 2', look: styles.heading2 },
+  { format: 'heading-three', label: 'Heading 3', look: styles.heading3 },
+  { format: 'paragraph', label: 'Normal text' },
+  { format: 'block-quote', label: 'Quote', look: styles.quote, icon: Quote },
+  { format: 'code-block', label: 'Code', look: styles.code },
+  { format: 'bulleted-list', label: 'Bullets', icon: List },
+  { format: 'numbered-list', label: 'Numbers', icon: ListOrdered },
+];
+
+const MARKS = [
+  { format: 'bold', label: 'Bold', icon: Bold },
+  { format: 'italic', label: 'Italic', icon: Italic },
+  { format: 'underline', label: 'Underline', icon: Underline },
+  { format: 'strikethrough', label: 'Strikethrough', icon: Strikethrough },
+];
+
+const BlockButton = ({ block }) => {
   const editor = useSlate();
-  const active = isMarkActive(editor, format);
+  const active = isBlockActive(editor, block.format);
 
   return (
     <button 
-      className={`${styles.toolBtn} ${active ? styles.active : ''}`} 
-      title={label}
+      type="button"
+      className={`${styles.blockBtn} ${block.look ?? ''} ${active ? styles.active : ''}`} 
+      aria-pressed={active}
       onMouseDown={(e) => {
         e.preventDefault();
-        toggleMark(editor, format);
+        toggleBlock(editor, block.format);
       }}
     >
-      {children}
+      {block.icon && <block.icon size={16} aria-hidden="true" />}
+      {block.label}
     </button>
   );
 };
 
-const BlockButton = ({ format, label, children }) => {
+const MarkButton = ({ mark }) => {
   const editor = useSlate();
-  const active = isBlockActive(editor, format);
+  const active = isMarkActive(editor, mark.format);
 
   return (
     <button 
-      className={`${styles.toolBtn} ${active ? styles.active : ''}`} 
-      title={label}
+      type="button"
+      className={`${styles.markBtn} ${active ? styles.active : ''}`} 
+      title={mark.label}
+      aria-label={mark.label}
+      aria-pressed={active}
       onMouseDown={(e) => {
         e.preventDefault();
-        toggleBlock(editor, format);
+        toggleMark(editor, mark.format);
       }}
     >
-      {children}
+      <mark.icon size={18} strokeWidth={2.4} />
     </button>
   );
 };
 
-const TextFormatting = () => {
-  return (
-    <div className={styles.toolSection}>
-      <h3>Text Formatting</h3>
-
-      <div className={styles.toolGroup}>
-        <BlockButton format="paragraph" label="Normal Text">T</BlockButton>
-        <BlockButton format="heading-one" label="Heading 1">H1</BlockButton>
-        <BlockButton format="heading-two" label="Heading 2">H2</BlockButton>
-        <BlockButton format="heading-three" label="Heading 3">H3</BlockButton>
-      </div>
-
-      <div className={styles.toolGroup}>
-        <MarkButton format="bold" label="Bold"><strong>B</strong></MarkButton>
-        <MarkButton format="italic" label="Italic"><em>I</em></MarkButton>
-        <MarkButton format="underline" label="Underline"><u>U</u></MarkButton>
-        <MarkButton format="strikethrough" label="Strikethrough"><s>S</s></MarkButton>
-      </div>
-
-      <div className={styles.toolGroup}>
-        <BlockButton format="bulleted-list" label="Bullet List">•</BlockButton>
-        <BlockButton format="numbered-list" label="Numbered List">1.</BlockButton>
-        <BlockButton format="block-quote" label="Quote">❝</BlockButton>
-        <BlockButton format="code-block" label="Code">&lt;/&gt;</BlockButton>
-      </div>
+const TextFormatting = () => (
+  <section>
+    <h2>Text</h2>
+    <div className={styles.blocks}>
+      {BLOCKS.map((block) => <BlockButton key={block.format} block={block} />)}
     </div>
-  );
-};
+    <div className={styles.marks}>
+      {MARKS.map((mark) => <MarkButton key={mark.format} mark={mark} />)}
+    </div>
+  </section>
+);
 
 export default TextFormatting;

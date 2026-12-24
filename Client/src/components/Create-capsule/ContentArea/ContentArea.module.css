@@ -1,7 +1,8 @@
 /* components/create-capsule/ContentArea.module.css */
 .contentArea {
-  flex: 1;
-  overflow: hidden;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }

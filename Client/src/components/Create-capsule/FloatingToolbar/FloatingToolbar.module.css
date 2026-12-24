@@ -1,45 +1,60 @@
 /* components/create-capsule/FloatingToolbar.module.css */
 .floatingToolbar {
   position: fixed;
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  background-color: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
   z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: calc(100vw - 24px);
+  padding: 5px;
+  border-radius: 24px;
+  background-color: var(--color-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 18px 40px -14px rgb(21 15 46 / 0.75);
+  color: #fff;
 }
 
 .toolBtn {
-  width: 34px;
-  height: 34px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: white;
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
 }
 
 .toolBtn:hover {
-  background-color: #eef1fb;
+  background-color: rgb(255 255 255 / 0.16);
 }
 
 .toolBtn.active {
-  background-color: #e9efff;
-  color: #345bdb;
+  background-color: #fff;
+  color: var(--color-ink);
+}
+
+.letter {
+  padding: 0 3px;
+  border-bottom: 3.5px solid var(--color);
+  border-radius: 2px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.active .letter {
+  border-color: transparent;
 }
 
 .colors {
   display: flex;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin-left: 3px;
   padding-left: 4px;
-  border-left: 1px solid #e0e0e0;
+  border-left: 1.5px solid rgb(255 255 255 / 0.2);
 }
 
 .swatch {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
 }

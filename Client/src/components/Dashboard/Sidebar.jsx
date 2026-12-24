@@ -1,83 +1,97 @@
 // src/components/Dashboard/Sidebar.jsx
+import { motion as Motion } from 'framer-motion';
+import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useLogout from '../../services/logout';
-import { useNavigate, Link } from 'react-router-dom';
+import Logo, { LogoMark } from '../Shared/Logo';
+import Powder from '../Shared/Powder';
+import { NAV_ITEMS } from './navigation';
 
-const Sidebar = ({ isOpen, setIsOpen }) => {
+/** Only shown where there is room for it; a phone gets the dock instead. */
+const Sidebar = ({ isOpen, onToggle }) => {
   const navigate = useNavigate();
-
   const logout = useLogout();
+
   const handleLogout = async () => {
     await logout();
-    setIsOpen(false);
     navigate('/');
   };
 
-  const menuItems = [
-    { name: 'Dashboard', icon: '📊', path: '/dashboard' },
-    { name: 'My Capsules', icon: '🗂️', path: '/dashboard/my-capsules' },
-    // { name: 'Time-Locked', icon: '⏳', path: '/dashboard/time-locked' },
-    // { name: 'Location-Locked', icon: '📍', path: '/dashboard/location-locked' },
-    { name: 'Explore', icon: '🧭', path: '/dashboard/explore' },
-    { name: 'Shared with me', icon: '👥', path: '/dashboard/shared-with-me' },
-    { name: 'Bookmarks', icon: '🔖', path: '/dashboard/bookmarks' },
-    { name: 'Settings', icon: '⚙️', path: '/dashboard/settings' },
-  ];
+  const label = `overflow-hidden whitespace-nowrap transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`;
+  const row = `relative flex h-[54px] w-full items-center gap-3 rounded-full pr-4 text-[0.97rem] font-semibold ${isOpen ? 'pl-[5px]' : 'pl-[10px]'}`;
 
   return (
-    <>
-      <button
-        className="p-4 fixed top-0 left-0 z-50 text-white bg-gray-800 rounded-r-sm shadow-sm"
-        onClick={() => setIsOpen(!isOpen)}
+    <aside
+      className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col overflow-clip rounded-[40px] bg-ink p-[10px] text-white shadow-ink transition-[width] duration-500 ease-spring [--tc-focus:#ffae1f] md:flex ${
+        isOpen ? 'w-[250px]' : 'w-[84px]'
+      }`}
+    >
+      <Powder shape="burst" color="var(--color-jamun)" className="-left-24 -top-28 w-[340px] opacity-55" />
+      <Powder shape="burst" color="var(--color-gulal)" className="-bottom-36 -left-20 w-[360px] opacity-40" />
+
+      <Link
+        to="/dashboard"
+        className="relative mb-4 mt-2 flex h-[54px] items-center rounded-full pl-[13px]"
+        aria-label="TimeCapsule Connect, dashboard"
       >
-        {isOpen ? '✕' : '☰'}
-      </button>
+        {isOpen ? <Logo onInk short size={38} /> : <LogoMark size={38} />}
+      </Link>
 
-      <div
-        className={`h-screen bg-gray-800 text-white fixed top-0 left-0 transition-all duration-300 ease-in-out z-40 ${
-          isOpen ? 'w-64' : 'w-16'
-        }`}
-      >
-        <div className="p-4 pt-16">
-          <h1 className={`text-2xl font-bold ${isOpen ? 'block' : 'hidden'}`}>
-            TimeCapsule
-          </h1>
-        </div>
-
-        <nav className="mt-4">
-          {menuItems.map((item, index) => (
-            <Link
-              key={index}
-              to={item.path}
-              className="flex items-center p-4 hover:bg-gray-700"
-              title={item.name}
-              onClick={() => setIsOpen(false)}
-            >
-              <span className="mr-2">{item.icon}</span>
-              <span className={`${isOpen ? 'block' : 'hidden'}`}>
-                {item.name}
-              </span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="absolute bottom-0 w-full p-3">
-          <button
-            className="flex items-center p-2 hover:bg-gray-700 rounded-lg w-full"
-            onClick={handleLogout}
+      <nav className="relative flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden" aria-label="Pages">
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.path === '/dashboard'}
+            title={isOpen ? undefined : item.name}
+            className={({ isActive }) =>
+              `${row} group transition-colors duration-200 ${isActive ? 'text-white' : 'text-[#cfc8ea] hover:text-white'}`
+            }
           >
-            <span className="mr-2">🔒</span>
-            <span className={`${isOpen ? 'block' : 'hidden'}`}>Logout</span>
-          </button>
-        </div>
-      </div>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <Motion.span
+                    layoutId="sidebar-active"
+                    className="absolute inset-0 rounded-full bg-white/16 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2),inset_0_1px_0_rgb(255_255_255/0.28)]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                  />
+                )}
+                <span
+                  className="relative grid size-11 flex-none place-items-center rounded-full transition-transform duration-300 ease-spring group-hover:scale-105"
+                  style={{
+                    background: isActive ? item.color : 'rgb(255 255 255 / 0.09)',
+                    boxShadow: isActive ? 'inset 0 1.5px 0 rgb(255 255 255 / 0.45)' : 'none',
+                  }}
+                >
+                  <item.icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className={`relative ${label}`}>{item.name}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
 
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black opacity-50 z-30 md:hidden"
-          onClick={() => setIsOpen(false)}
-        ></div>
-      )}
-    </>
+      <div className="relative mt-3 grid gap-1 border-t border-white/12 pt-3">
+        <button type="button" className={`${row} text-[#cfc8ea] transition-colors hover:text-white`} onClick={handleLogout} title={isOpen ? undefined : 'Logout'}>
+          <span className="grid size-11 flex-none place-items-center rounded-full bg-white/9"><LogOut size={19} aria-hidden="true" /></span>
+          <span className={label}>Logout</span>
+        </button>
+        <button
+          type="button"
+          className={`${row} text-[#cfc8ea] transition-colors hover:text-white`}
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Make the menu narrow' : 'Make the menu wide'}
+        >
+          <span className="grid size-11 flex-none place-items-center rounded-full bg-white/9">
+            {isOpen ? <PanelLeftClose size={19} aria-hidden="true" /> : <PanelLeftOpen size={19} aria-hidden="true" />}
+          </span>
+          <span className={label}>Collapse</span>
+        </button>
+      </div>
+    </aside>
   );
 };
 

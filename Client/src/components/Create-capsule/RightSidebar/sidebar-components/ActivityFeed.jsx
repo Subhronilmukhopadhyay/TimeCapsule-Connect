@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { activityDetail, activitySentence } from '../../../../services/activity-text';
 import { dayLabel, formatAgo } from '../../../../services/dates';
 import { useEditor } from '../../../../services/EditorContext';
-import Avatar from './Avatar';
+import Avatar from '../../../Shared/Avatar';
 import styles from './Activity.module.css';
 
 const groupByDay = (lines) => {
@@ -42,7 +42,7 @@ const Activity = () => {
 
   return (
     <section>
-      <h3 className={styles.title}>Activity</h3>
+      <h2 className={styles.title}>Activity</h2>
 
       {people.length > 1 && (
         <div className={styles.chips}>
@@ -57,13 +57,13 @@ const Activity = () => {
 
       {groupByDay(shown).map(({ label, lines }) => (
         <div key={label}>
-          <h4 className={styles.day}>{label}</h4>
-          <ul>
+          <h3 className={styles.day}>{label}</h3>
+          <ul className={styles.lines}>
             {lines.map((line) => {
               const detail = activityDetail(line);
               return (
                 <li key={line.id} className={styles.activityItem}>
-                  <Avatar user={line.user} small />
+                  <Avatar id={line.user.id} name={line.user.name} size={32} className={styles.face} />
                   <div className={styles.activityBody}>
                     <div>
                       <strong>{nameOf(line.user)}</strong> {activitySentence(line)}

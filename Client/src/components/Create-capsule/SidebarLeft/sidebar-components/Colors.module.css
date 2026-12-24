@@ -1,73 +1,64 @@
 /* components/create-capsule/sidebar/Colors.module.css */
-.toolSection {
-    margin-bottom: 15px;
-  }
-  
-  .toolSection h3 {
-    font-size: 14px;
-    color: #666;
-    margin-bottom: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  
-  .colorRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    font-size: 14px;
-  }
-  
-  .colorOptions {
-    display: flex;
-    gap: 5px;
-  }
-  
-  .colorBtn {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 2px solid #e0e0e0;
-    cursor: pointer;
-    transition: box-shadow 0.2s, border 0.2s;
-  }
+.kind {
+  margin: 0 0 9px 4px;
+  color: var(--color-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
 
-  .colorBtn:hover {
-    border: 2px solid #999;
-  }
-  
-  .selected {
-    border: 2px solid #333;
-    box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
-  }
+.colorOptions {
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
+  justify-content: space-between;
+  gap: 9px 6px;
+  margin-bottom: 18px;
+}
 
-  .sliderSection {
-    margin-top: 12px;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    font-size: 14px;
-  }
-  
-  .slider {
-    width: 100%;
-    margin-top: 4px;
-  }
+.colorBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgb(21 15 46 / 0.12), inset 0 2px 0 rgb(255 255 255 / 0.35);
+  transition: transform 0.25s var(--ease-spring);
+}
 
-  .resetBtn {
-    position: relative;
-    background-color: #fff;
-  }
+.colorBtn:hover {
+  transform: scale(1.14);
+}
 
-  .resetBtn::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 2px;
-    bottom: 2px;
-    width: 2px;
-    margin-left: -1px;
-    background-color: #d0463b;
-    transform: rotate(45deg);
-  }
+.selected {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.strength {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 4px 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.percent {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.resetBtn {
+  background-color: #fff;
+}
+
+/* A line through nothing: no colour. */
+.resetBtn::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 50%;
+  width: 2.5px;
+  margin-left: -1.25px;
+  border-radius: 999px;
+  background-color: #d0214a;
+  transform: rotate(45deg);
+}

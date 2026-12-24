@@ -1,17 +1,19 @@
 import express from 'express';
 import {
-  bookmarkCapsule,
   bookmarkedCapsules,
+  capsulesHere,
+  capsulesOfPerson,
   exploreCapsules,
-  likeCapsule,
   myCapsules,
-  openAtPlace,
-  readCapsule,
+  myOverview,
   searchCapsules,
+  searchPeople,
   sharedCapsules,
+  sharedOverview,
   upcomingCapsules,
-} from '../controllers/readingController.js';
-import authenticate from '../controllers/authController.js'; //to authenticate the before post
+} from '../controllers/listController.js';
+import { bookmarkCapsule, likeCapsule, openAtPlace, readCapsule } from '../controllers/readingController.js';
+import authenticate from '../middleware/authMiddleware.js'; //to authenticate the before post
 
 const router = express.Router();
 router.use(authenticate);
@@ -19,10 +21,15 @@ router.use(authenticate);
 // Lists. These have to come before '/:id'.
 router.get('/', exploreCapsules);
 router.get('/user', myCapsules);
+router.get('/user/overview', myOverview);
 router.get('/shared', sharedCapsules);
+router.get('/shared/overview', sharedOverview);
 router.get('/bookmarks', bookmarkedCapsules);
 router.get('/upcoming', upcomingCapsules);
+router.post('/here', capsulesHere);
 router.get('/search', searchCapsules);
+router.get('/people', searchPeople);
+router.get('/people/:id', capsulesOfPerson);
 
 // Read one capsule
 router.get('/:id', readCapsule);

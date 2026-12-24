@@ -3,6 +3,7 @@ import http from 'http';
 import express from 'express';
 import { connectDB } from './config/db.js';
 import { startLiveServer } from './live/liveServer.js';
+import { updateOldCapsules } from './utils/capsuleUpdate.js';
 import { media } from './utils/media.js';
 import unlockScheduler from './utils/unlockScheduler.js';
 import errorHandler from './middleware/errorHandler.js';
@@ -24,6 +25,9 @@ unlockScheduler();
 
 // Retries moving removed pictures to the trash, and finds uploads that were never saved
 media.start();
+
+// Capsules from before lists and search were made for millions of them
+updateOldCapsules().catch((error) => console.error('Could not update older capsules, will try at the next start:', error));
 
 // Middleware
 securityMiddleware(app);

@@ -1,16 +1,22 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { LogOut, Plus, Search, Settings } from 'lucide-react';
 import useLogout from '../../services/logout';
+import Avatar from '../Shared/Avatar';
+import { LogoMark } from '../Shared/Logo';
 import Notifications from './Notifications';
+import { POPOVER } from './popover';
 
-const Header = ({ isOpen }) => {
+const Header = () => {
   const [showDropdown, setShowDropdown] = useState(false);
   const menuRef = useRef(null);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const user = useSelector((state) => state.auth.userData);
   const logout = useLogout();
+  const name = user?.name || user?.username;
 
   const handleLogout = async () => {
     await logout();
@@ -28,72 +34,74 @@ const Header = ({ isOpen }) => {
     const onPress = (event) => {
       if (!menuRef.current?.contains(event.target)) setShowDropdown(false);
     };
+    const onKey = (event) => event.key === 'Escape' && setShowDropdown(false);
     document.addEventListener('mousedown', onPress);
-    return () => document.removeEventListener('mousedown', onPress);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPress);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [showDropdown]);
 
+  const row = 'flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left font-semibold transition-colors hover:bg-jamun-tint hover:text-jamun-deep';
+
   return (
-    <header
-      className={`flex items-center justify-between bg-white shadow-sm p-4 fixed top-0 transition-all duration-300 z-20 h-14 rounded-l-sm ${
-        isOpen ? 'left-64' : 'left-16'
-      } right-0 ml-0.5`}
-    >
+    <header className="sticky top-3 z-30 mx-auto flex max-w-[1360px] items-center gap-2 rounded-full border border-white/90 bg-white/78 p-[7px] shadow-card backdrop-blur-xl backdrop-saturate-150 sm:gap-3 md:top-5">
+      <Link to="/dashboard" className="grid size-11 flex-none place-items-center rounded-full md:hidden" aria-label="TimeCapsule Connect, dashboard">
+        <LogoMark size={32} />
+      </Link>
+
       {/* Search */}
-      <form role="search" onSubmit={handleSearch} className="flex items-center min-w-0 flex-1 md:flex-none md:w-1/3 pl-1 md:pl-0">
+      <form role="search" onSubmit={handleSearch} className="relative min-w-0 flex-1 md:max-w-[460px]">
+        <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={19} aria-hidden="true" />
         <input
           key={params.get('q')}
           type="search"
           name="q"
           defaultValue={params.get('q') ?? ''}
-          placeholder="Search..."
-          aria-label="Search capsules"
-          className="w-full max-w-[200px] p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Search"
+          aria-label="Search capsules, places and people"
+          className="h-[46px] w-full rounded-full bg-mist pl-11 pr-4 font-medium outline-none ring-inset transition-shadow placeholder:text-muted hover:ring-[1.5px] hover:ring-line focus:bg-white focus:ring-2 focus:ring-jamun"
         />
       </form>
 
-      {/* Right Icons */}
-      <div className="flex items-center space-x-3 sm:space-x-4 relative ml-2">
-
-      {/* New Capsule Button */}
-      <Link
-        to="/create-capsule"
-        className="bg-blue-500 hover:bg-blue-600 text-white text-sm px-3 py-1.5 rounded-lg whitespace-nowrap transition-all duration-200"
-      >
-        + New<span className="hidden sm:inline"> Capsule</span>
-      </Link>
-
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        {/* New Capsule Button */}
+        <Link to="/create-capsule" className="tc-btn tc-btn-primary max-sm:!w-[46px] max-sm:!px-0" aria-label="New capsule">
+          <Plus size={20} strokeWidth={2.6} />
+          <span className="hidden sm:inline">New capsule</span>
+        </Link>
 
         <Notifications />
 
         {/* Profile Dropdown */}
-        <div className="relative pr-2 pl-2" ref={menuRef}>
+        <div className="relative" ref={menuRef}>
           <button
             type="button"
-            className="font-medium cursor-pointer hover:underline max-w-20 sm:max-w-32 truncate block"
+            className="block rounded-full transition-transform duration-300 ease-spring hover:scale-105"
             aria-expanded={showDropdown}
+            aria-label={`Account of ${name}`}
             onClick={() => setShowDropdown((open) => !open)}
           >
-            {user?.name || user?.username}
+            <Avatar id={user?.id} name={name} size={46} />
           </button>
 
-          {showDropdown && (
-            <div className="absolute right-0 top-10 bg-white shadow-lg rounded-lg p-2 z-30">
-              <Link
-                to="/dashboard/settings"
-                className="block px-4 py-2 hover:bg-gray-100"
-                onClick={() => setShowDropdown(false)}
-              >
-                Settings
-              </Link>
-              <button
-                type="button"
-                className="block w-full text-left px-4 py-2 hover:bg-gray-100 cursor-pointer"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            </div>
-          )}
+          <AnimatePresence>
+            {showDropdown && (
+              <Motion.div {...POPOVER} className="absolute right-0 top-[60px] z-30 w-64 origin-top-right rounded-[30px] bg-white p-2.5 shadow-lift">
+                <div className="mb-2 rounded-[22px] bg-mist px-4 py-3">
+                  <p className="truncate font-bold">{name}</p>
+                  {user?.email && <p className="truncate text-sm text-muted">{user.email}</p>}
+                </div>
+                <Link to="/dashboard/settings" className={row} onClick={() => setShowDropdown(false)}>
+                  <Settings size={19} aria-hidden="true" /> Settings
+                </Link>
+                <button type="button" className={row} onClick={handleLogout}>
+                  <LogOut size={19} aria-hidden="true" /> Logout
+                </button>
+              </Motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>

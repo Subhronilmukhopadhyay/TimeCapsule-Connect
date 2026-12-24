@@ -1,5 +1,5 @@
 /** Trying these again would fail the same way, so saving waits for the person to decide. */
-const FINAL_CODES = ['conflict', 'live', 'locked', 'not-allowed', 'not-found'];
+const FINAL_CODES = ['conflict', 'live', 'locked', 'not-allowed', 'not-found', 'place'];
 
 /**
  * Turns a failed request into something that can be shown.

@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import Logo from '../Shared/Logo';
+import Powder from '../Shared/Powder';
 import styles from './Footer.module.css';
 
 const COLUMNS = [
   {
     heading: 'Product',
     links: [
+      { label: 'Moments', href: '#moments' },
       { label: 'Features', href: '#features' },
       { label: 'How it works', href: '#how-it-works' },
       { label: 'Stories', href: '#stories' },
@@ -33,17 +36,12 @@ const COLUMNS = [
 const Footer = () => {
   return (
     <footer className={styles.footer}>
+      <Powder shape="plume" color="var(--color-jamun)" className={styles.cloudOne} />
+      <Powder shape="burst" color="var(--color-gulal)" className={styles.cloudTwo} />
+
       <div className={styles.inner}>
         <div className={styles.brandCol}>
-          <span className={styles.logo}>
-            <span className={styles.logoMark} aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3.2 1.9" />
-              </svg>
-            </span>
-            TimeCapsule Connect
-          </span>
+          <Logo onInk size={40} />
           <p className={styles.tagline}>
             Write it together, seal it with a date and a place, and open it when the time comes.
           </p>
@@ -82,6 +80,8 @@ const Footer = () => {
         <p>&copy; {new Date().getFullYear()} TimeCapsule Connect. All rights reserved.</p>
         <p>Licensed under Apache 2.0</p>
       </div>
+
+      <p className={styles.wordmark} aria-hidden="true">TimeCapsule</p>
     </footer>
   );
 };

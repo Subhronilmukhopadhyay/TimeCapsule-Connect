@@ -1,17 +1,11 @@
-// import { useState } from 'react';
-// import CapsuleFilter from './Explore/CapsuleFilter.jsx'
 import CapsuleList from './Explore/CapsuleList.jsx'
+import PageTitle from './PageTitle';
 
-const ExplorePage = () => {
-  // const [type, setType] = useState('time'); // 'time' or 'location'
-
-  return (
-    <div className="p-4">
-      <h2 className="text-2xl font-bold mb-4">Explore Capsules</h2>
-      {/* <CapsuleFilter selected={type} onChange={setType} /> */}
-      <CapsuleList />
-    </div>
-  );
-};
+const ExplorePage = () => (
+  <>
+    <PageTitle title="Explore">Capsules that have opened for everyone, wherever you are, and the ones that open soon.</PageTitle>
+    <CapsuleList />
+  </>
+);
 
 export default ExplorePage;

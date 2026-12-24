@@ -1,0 +1,180 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(440px, 5fr) minmax(0, 8fr);
+  gap: clamp(24px, 4vw, 72px);
+  align-items: center;
+  max-width: 1480px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 26px clamp(20px, 4vw, 56px);
+}
+
+.wide {
+  grid-template-columns: minmax(520px, 6fr) minmax(0, 7fr);
+}
+
+.panel {
+  display: grid;
+  gap: 22px;
+}
+
+.logo {
+  justify-self: start;
+  padding: 6px 10px;
+  margin-left: -4px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.card {
+  padding: clamp(26px, 3vw, 42px);
+  border: 1px solid rgb(255 255 255 / 0.95);
+  border-radius: 44px;
+  background: rgb(255 255 255 / 0.84);
+  box-shadow: inset 0 1px 0 #fff, 0 40px 80px -44px rgb(40 22 100 / 0.6);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+
+.card h1 {
+  font-size: clamp(1.7rem, 2.7vw, 2.3rem);
+}
+
+.subtitle {
+  margin: 0.6rem 0 1.6rem;
+  color: var(--color-soft);
+  font-size: 1.05rem;
+}
+
+/* ---- One photo behind three windows ---- */
+.view {
+  --gap: clamp(8px, 1vw, 16px);
+  position: relative;
+  container-type: size;
+  width: min(100%, 84svh * 1.11);
+  aspect-ratio: 1.11;
+  margin: 0 auto;
+}
+
+.window {
+  position: absolute;
+  top: calc(var(--top) * 100cqh);
+  left: calc(var(--left) * 100cqw + var(--gap) / 2);
+  width: calc(var(--width) * 100cqw - var(--gap));
+  height: calc(var(--height) * 100cqh);
+  overflow: hidden;
+  border-radius: 999px;
+  filter: drop-shadow(0 30px 40px rgb(40 22 100 / 0.3));
+}
+
+/* Each window shows its own part of the same picture. */
+.window img {
+  position: absolute;
+  top: calc(var(--top) * -100cqh);
+  left: calc(var(--left) * -100cqw - var(--gap) / 2);
+  width: 100cqw;
+  max-width: none;
+  height: 100cqh;
+  object-fit: cover;
+  object-position: var(--focus) 50%;
+}
+
+/* A glass edge, so that they read as capsules. */
+.window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.26), transparent 14%, transparent 84%, rgb(21 15 46 / 0.26));
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55);
+}
+
+.tag {
+  position: absolute;
+  bottom: 5%;
+  left: 52%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 1.4rem 0.55rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 24px 44px -20px rgb(40 22 100 / 0.7);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  backdrop-filter: blur(16px);
+}
+
+.tag strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+.tagIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff6a3d, #d9186a);
+  color: #fff;
+}
+
+@media (max-width: 1000px) {
+  .page,
+  .wide {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    align-content: start;
+    gap: 18px;
+    padding-top: 18px;
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .logo {
+    order: 0;
+  }
+
+  .scene {
+    order: 1;
+  }
+
+  .card {
+    order: 2;
+    margin-bottom: 20px;
+    border-radius: 36px;
+  }
+
+  /* One wide window is enough above a form. */
+  .view {
+    width: 100%;
+    height: clamp(170px, 34vw, 230px);
+    aspect-ratio: auto;
+  }
+
+  .window {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .window:not(:first-child) {
+    display: none;
+  }
+
+  .window img {
+    top: 0;
+    left: 0;
+    object-position: var(--focus-small);
+  }
+
+  .tag {
+    display: none;
+  }
+}

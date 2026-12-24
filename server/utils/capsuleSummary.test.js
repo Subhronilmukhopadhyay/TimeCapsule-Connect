@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceBetween, excerptOf, needsPlace, summarize } from './capsuleSummary.js';
+import { needsPlace, summarize } from './capsuleSummary.js';
 
 const OWNER = 1;
 const READER = 2;
@@ -20,11 +20,6 @@ test('a list shows the first words and a picture, never the whole capsule', () =
   assert.equal(summary.content, undefined);
 });
 
-test('long text is cut short', () => {
-  const long = excerptOf([{ type: 'paragraph', children: [{ text: 'word '.repeat(100) }] }]);
-  assert.ok(long.length <= 141 && long.endsWith('…'));
-});
-
 test('a list shows nothing from inside a locked capsule, not even to its owner', () => {
   const summary = summarize(capsule({ inMaking: false, locked: true, lockDate: new Date(Date.now() + DAY) }), OWNER);
   assert.equal(summary.locked, true);
@@ -41,9 +36,24 @@ test('a capsule tied to a place stays closed after its date for people who have 
   assert.equal(summarize(opened, READER).excerpt, 'We drove south');
 });
 
-test('distances are in metres', () => {
-  const delhi = [77.209, 28.6139];
-  const agra = [78.0081, 27.1767];
-  assert.ok(Math.abs(distanceBetween(delhi, agra) - 178000) < 3000);
-  assert.equal(distanceBetween(delhi, delhi), 0);
+test('the stored card is used, so that a list does not need the content', () => {
+  const card = { excerpt: 'Stored', imageUrl: 'https://x/2' };
+  const { content: _content, ...light } = capsule({ card });
+  assert.equal(summarize(light, OWNER).excerpt, 'Stored');
+  assert.equal(summarize(light, OWNER).imageUrl, 'https://x/2');
+  const locked = { ...light, inMaking: false, locked: true, lockDate: new Date(Date.now() + DAY) };
+  assert.equal(summarize(locked, OWNER).excerpt, '');
+});
+
+test('somebody who worked on a draft no longer sees inside once live editing is off', () => {
+  assert.equal(summarize(capsule({ collaborators: [READER] }), READER).excerpt, '');
+  assert.equal(summarize(capsule({ collaborators: [READER], isCollab: true }), READER).excerpt, 'We drove south');
+});
+
+test('only people who may write get the choice, and never in a closed capsule', () => {
+  const opened = { inMaking: false, lockDate: new Date(Date.now() - DAY) };
+  assert.equal(summarize(capsule(opened), OWNER).canEdit, true);
+  assert.equal(summarize(capsule(opened), READER).canEdit, false);
+  assert.equal(summarize(capsule({ ...opened, isCollab: true }), READER).canEdit, true);
+  assert.equal(summarize(capsule({ ...opened, ...place }), OWNER).canEdit, false);
 });

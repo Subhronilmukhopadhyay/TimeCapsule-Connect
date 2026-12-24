@@ -1,7 +1,7 @@
 import express from 'express';
 import { uploadChunk, completeUpload } from '../controllers/MediaController.js'
 import multer from 'multer';
-import authenticate from '../controllers/authController.js';
+import authenticate from '../middleware/authMiddleware.js';
 
 const MAX_CHUNK_BYTES = 25 * 1024 * 1024;
 

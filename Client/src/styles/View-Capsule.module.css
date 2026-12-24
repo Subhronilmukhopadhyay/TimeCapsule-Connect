@@ -1,312 +1,381 @@
 /* View-Capsule.module.css */
 
-/* Root container */
 .viewCapsulePage {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  transition: all 0.3s ease;
+  min-height: 100dvh;
+  padding: 12px 0 70px;
 }
 
-.viewCapsulePage.darkMode {
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-  color: #e2e8f0;
+.darkMode {
+  color: #f4f0ff;
 }
 
-/* Reading progress bar */
+/* How far the reader is, as a line over everything. */
 .progressContainer {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  z-index: 1000;
+  height: 4px;
+  z-index: 110;
 }
 
 .progressBar {
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 0 999px 999px 0;
+  background: var(--tc-day);
   transition: width 0.1s ease;
 }
 
-.darkMode .progressBar {
-  background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
-}
+/* ---------- The bar with everything one can do ---------- */
 
-/* Header styles */
-.viewHeader {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+.bar {
+  --tc-focus: #ffae1f;
   position: sticky;
-  top: 0;
+  top: 12px;
   z-index: 100;
-  padding: 1rem 2rem;
-  transition: all 0.3s ease;
-}
-
-.darkMode .viewHeader {
-  background: rgba(26, 26, 46, 0.95);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.headerTop {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 0.75rem;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(820px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 999px;
+  background-color: rgb(21 15 46 / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), var(--shadow-ink);
+  color: #fff;
+}
+
+.barActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .backButton {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: transparent;
-  border: 2px solid #667eea;
-  color: #667eea;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 500;
-  transition: all 0.3s ease;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px 0 13px;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.12);
+  font-weight: 700;
+  transition: background-color 0.2s ease;
 }
 
 .backButton:hover {
-  background: #667eea;
-  color: white;
-  transform: translateY(-2px);
-}
-
-.darkMode .backButton {
-  border-color: #4f46e5;
-  color: #4f46e5;
-}
-
-.darkMode .backButton:hover {
-  background: #4f46e5;
-  color: white;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  background-color: rgb(255 255 255 / 0.24);
 }
 
 .actionButton {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 10px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  color: #64748b;
+  gap: 6px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: #fff;
+  transition: background-color 0.2s ease, transform 0.25s var(--ease-spring);
 }
 
-.actionButton:hover {
-  background: rgba(255, 255, 255, 1);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+.actionButton:hover:not(:disabled) {
+  background-color: rgb(255 255 255 / 0.18);
 }
 
-.darkMode .actionButton {
-  background: rgba(71, 85, 105, 0.8);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
+.actionButton:active:not(:disabled) {
+  transform: scale(0.88);
 }
 
-.darkMode .actionButton:hover {
-  background: rgba(71, 85, 105, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+.actionButton:disabled {
+  opacity: 0.4;
 }
 
-.actionButton.liked {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
+.liked,
+.liked:hover:not(:disabled) {
+  background: var(--tc-fill-gulal);
 }
 
-.actionButton.bookmarked {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.1);
+.bookmarked,
+.bookmarked:hover:not(:disabled) {
+  background: var(--tc-fill-marigold);
 }
 
-.headerContent {
+.liked svg,
+.bookmarked svg {
+  fill: currentColor;
+}
+
+.likes {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.zoomControls {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
+  margin: 0 4px;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.1);
 }
 
-.titleSection {
-  flex: 1;
+.zoomLevel {
+  min-width: 44px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---------- Title ---------- */
+
+.viewHeader {
+  width: min(820px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 76px) 0 clamp(28px, 4vw, 40px);
 }
 
 .capsuleTitle {
-  font-size: 1.9rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0 0 0.5rem 0;
+  font-size: clamp(2.2rem, 6.4vw, 4.1rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
   overflow-wrap: anywhere;
-  line-height: 1.2;
-}
-
-.darkMode .capsuleTitle {
-  color: #f8fafc;
+  text-wrap: balance;
 }
 
 .capsuleMeta {
   display: flex;
-  gap: 2rem;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 1.4rem;
+  color: var(--color-soft);
+  font-size: 1.04rem;
+  font-weight: 600;
 }
 
 .metaItem {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  color: #64748b;
-  font-size: 0.875rem;
+  gap: 9px;
 }
 
-.darkMode .metaItem {
-  color: #94a3b8;
+.darkMode .capsuleMeta {
+  color: #cfc8ea;
 }
 
-.likes {
-  font-size: 0.875rem;
-}
+/* ---------- The page itself ---------- */
 
-.actionButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.editLink {
-  color: #4f5fd0;
-  font-size: 0.9rem;
-  text-decoration: underline;
-}
-
-.darkMode .editLink {
-  color: #a5b0ff;
-}
-
-/* Zoom controls */
-.zoomControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border-left: 1px solid #e0e0e0;
-  border-right: 1px solid #e0e0e0;
-}
-
-.zoomLevel {
-  min-width: 46px;
-  text-align: center;
-  font-size: 14px;
-  color: #555;
-}
-
-.darkMode .zoomLevel {
-  color: #ccc;
-}
-
-.darkMode .zoomControls {
-  border-color: #444;
-}
-
-/* Content area */
+/* No padding at the sides: the width of the page is measured from this box. */
 .viewContent {
   overflow-x: auto;
-  padding: 24px 0;
+  padding: 0 0 40px;
 }
 
 .zoomedPage {
   margin: 0 auto;
 }
 
-.darkPage {
-  background-color: #1f2536;
-  color: #e2e8f0;
-}
-
-.darkPage a {
-  color: #a5b0ff;
-}
-
 .notice {
   position: fixed;
   bottom: 24px;
   left: 50%;
-  transform: translateX(-50%);
-  padding: 10px 18px;
-  border-radius: 8px;
-  background-color: #1f2430;
-  color: #fff;
-  font-size: 14px;
   z-index: 200;
+  padding: 0.8rem 1.5rem;
+  border-radius: 999px;
+  background-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), var(--shadow-ink);
+  color: #fff;
+  font-weight: 600;
+  transform: translateX(-50%);
+  animation: rise 0.4s var(--ease-spring);
 }
 
-.loadingContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  justify-content: center;
+@keyframes rise {
+  from { transform: translate(-50%, 24px); opacity: 0; }
+}
+
+/* ---------- Not open yet ---------- */
+
+.closedPage {
+  --tc-focus: #ffae1f;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  padding: 26px 20px 56px;
+  color: #fff;
+  text-align: center;
+}
+
+.closedPage header {
+  justify-self: center;
+}
+
+.closedPage main {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+
+.closedArt {
+  position: relative;
+  width: min(440px, 88vw);
+}
+
+/* A glow, as if light was coming out of it. */
+.closedArt::before {
+  content: '';
+  position: absolute;
+  inset: -6% 4%;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgb(255 125 176 / 0.55), rgb(123 63 242 / 0.3) 55%, transparent);
+}
+
+.closedTitle {
+  max-width: 20ch;
+  margin-top: 0.4rem;
+  font-size: clamp(2rem, 6vw, 3.7rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.closedAuthor {
+  display: inline-flex;
   align-items: center;
-  min-height: 100vh;
-  color: #667eea;
+  gap: 9px;
+  margin: 1rem 0 0.7rem;
+  color: #cfc8ea;
+  font-weight: 600;
+}
+
+.closedText {
+  display: flex;
+  gap: 9px;
+  max-width: 54ch;
+  margin-top: 0.5rem;
+  color: #e9e4fb;
+  font-size: 1.1rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.closedText svg {
+  flex: none;
+  margin-top: 0.22em;
+  color: #ffc65c;
+}
+
+.countdown {
+  margin-top: 2rem;
+}
+
+.closedError {
+  max-width: 54ch;
+  margin-top: 1.2rem;
+  padding: 0.75rem 1.3rem;
+  border-radius: 24px;
+  background-color: #ffe6ea;
+  color: #a30f30;
+  font-weight: 600;
+}
+
+.closedActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 2rem;
+}
+
+/* ---------- Loading ---------- */
+
+.loadingContainer {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 100dvh;
+  color: var(--color-soft);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.loadingContainer svg {
+  animation: breathe 1.5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% { transform: scale(1.14) rotate(-14deg); }
 }
 
 @media (max-width: 768px) {
-  .viewHeader {
-    position: static;
-    padding: 1rem;
-  }
-
-  .headerTop {
-    flex-wrap: wrap;
-  }
-
-  .headerActions {
-    flex-wrap: wrap;
-  }
-
   .zoomControls {
     display: none; /* fingers can zoom the page itself */
   }
 
-  .capsuleTitle {
-    font-size: 1.5rem;
+  /* The sentence takes more than one line here: its icon goes above it. */
+  .closedText {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 0.9rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar {
+    width: calc(100% - 16px);
+    padding: 5px;
   }
 
-  .viewContent {
+  .backButton {
+    width: 42px;
     padding: 0;
+    justify-content: center;
+  }
+
+  .backButton span {
+    display: none;
+  }
+
+  .barActions {
+    gap: 0;
   }
 }
 
 @media print {
   .viewCapsulePage {
-    background: white;
+    padding: 0;
+    color: #150f2e;
   }
 
-  .viewHeader {
-    position: static;
-    border-bottom: 1px solid #ccc;
-  }
-
-  .headerTop,
+  .viewCapsulePage > [aria-hidden],
+  .bar,
   .progressContainer,
   .editLink,
   .notice {
     display: none;
+  }
+
+  .viewHeader {
+    padding: 0 0 20px;
+  }
+
+  .capsuleTitle {
+    font-size: 26pt;
+  }
+
+  .darkMode .capsuleMeta {
+    color: #4d4669;
   }
 
   .viewContent {

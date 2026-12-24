@@ -1,9 +1,12 @@
 import Capsule from '../models/capsule.js';
+import Activity from '../models/activity.js';
 import LiveDoc from '../models/liveDoc.js';
 import { CLOSE } from '../live/closeCodes.js';
 import { liveSession, rooms } from '../live/index.js';
 import { cleanEntries, listActivity, recordActivity } from '../utils/activityLog.js';
-import { canEdit, isLocked, isOwner } from '../utils/capsuleAccess.js';
+import { AUDIENCES, canDelete, canEdit, isOwner, notLocked } from '../utils/capsuleAccess.js';
+import { factsOf } from '../utils/capsuleFacts.js';
+import { needsPlace } from '../utils/capsuleSummary.js';
 import { generateTimeCapsuleId } from '../utils/idGenerator.js';
 import { media } from '../utils/media.js';
 import { failed, refuse } from '../utils/responses.js';
@@ -46,6 +49,12 @@ const findEditable = async (req, res, { ownerOnly = false } = {}) => {
 
   if (!canEdit(capsule, req.user.id)) {
     refuse(res, 423, 'locked', 'This capsule is locked and cannot be changed', lockDetails(capsule));
+    return null;
+  }
+
+  // The editor shows what is inside, so it asks for the same as the reading page.
+  if (!capsule.inMaking && needsPlace(capsule, req.user.id)) {
+    refuse(res, 403, 'place', 'Open this capsule at its place first', lockDetails(capsule));
     return null;
   }
 
@@ -101,12 +110,8 @@ export const createCapsule = async (req, res) => {
     const { title, content } = req.body ?? {};
     if (!Array.isArray(content)) return refuse(res, 400, 'invalid', 'The capsule has no content');
 
-    const capsule = await Capsule.create({
-      _id: await generateTimeCapsuleId(),
-      title: cleanTitle(title),
-      content,
-      owner: req.user.id,
-    });
+    const draft = { _id: await generateTimeCapsuleId(), title: cleanTitle(title), content, inMaking: true };
+    const capsule = await Capsule.create({ ...draft, ...factsOf(draft), owner: req.user.id });
     media.contentChanged([], capsule.content);
     await note(capsule._id, req.user.id, { kind: 'created' });
     res.status(201).json({ id: capsule._id, revision: capsule.revision });
@@ -141,12 +146,16 @@ export const updateCapsule = async (req, res) => {
 
     // Capsules saved before revisions existed have none, which counts as 0.
     const sameVersion = Number.isInteger(revision) ? { revision: revision === 0 ? { $in: [0, null] } : revision } : {};
+    const changes = {
+      ...(title !== undefined ? { title: cleanTitle(title) } : {}),
+      ...(content !== undefined ? { content } : {}),
+    };
     const saved = await Capsule.findOneAndUpdate(
       { _id: capsule._id, ...sameVersion },
       {
         $set: {
-          ...(title !== undefined ? { title: cleanTitle(title) } : {}),
-          ...(content !== undefined ? { content } : {}),
+          ...changes,
+          ...factsOf({ ...capsule.toObject(), ...changes }),
           lastEdited: new Date(),
         },
         $inc: { revision: 1 },
@@ -197,14 +206,15 @@ export const setCapsuleCollab = async (req, res) => {
 };
 
 /**
- * Locks a capsule until a date and, if given, to a place. Only the owner can.
+ * Locks a capsule until a date and, if given, to a place, for everyone or only
+ * for the people who worked on it. Only the owner can.
  * PATCH /create/capsule/:id/lock
  */
 export const lockCapsule = async (req, res) => {
   try {
-    // Only these three are read. The browser cannot change anything else about
+    // Only these four are read. The browser cannot change anything else about
     // the capsule here, such as who owns it or when it was made.
-    const { lockDate, lockLocation, coordinates } = req.body?.lockSettings ?? {};
+    const { lockDate, lockLocation, coordinates, audience } = req.body?.lockSettings ?? {};
 
     const opensAt = new Date(lockDate);
     if (!lockDate || Number.isNaN(opensAt.getTime())) {
@@ -212,6 +222,10 @@ export const lockCapsule = async (req, res) => {
     }
     if (opensAt.getTime() <= Date.now()) {
       return refuse(res, 400, 'invalid', 'The opening day has to be in the future');
+    }
+    // Never guessed, because locking cannot be undone.
+    if (!AUDIENCES.includes(audience)) {
+      return refuse(res, 400, 'invalid', 'Choose who can open the capsule');
     }
 
     const capsule = await findEditable(req, res, { ownerOnly: true });
@@ -224,19 +238,26 @@ export const lockCapsule = async (req, res) => {
 
     const [lng, lat] = coordinates?.coordinates ?? [];
     const hasPlace = Number.isFinite(lng) && Number.isFinite(lat);
+    const settings = {
+      audience,
+      inMaking: false,
+      locked: true,
+      lockDate: opensAt,
+      lockLocation: typeof lockLocation === 'string' ? lockLocation.trim().slice(0, 300) : '',
+      ...(hasPlace ? { coordinates: { type: 'Point', coordinates: [lng, lat] } } : {}),
+    };
+    // Read again, because closing the live room saved the last changes.
+    const { title, content } = await Capsule.findById(capsule._id).select('title content').lean();
     const locked = await Capsule.findByIdAndUpdate(
       capsule._id,
       {
         $set: {
-          inMaking: false,
-          locked: true,
+          ...settings,
+          ...factsOf({ _id: capsule._id, title, content, ...settings }),
           isCollab: false,
-          lockDate: opensAt,
-          lockLocation: typeof lockLocation === 'string' ? lockLocation.trim().slice(0, 300) : '',
           openedBy: [],
-          ...(hasPlace ? { coordinates: { type: 'Point', coordinates: [lng, lat] } } : {}),
         },
-        ...(hasPlace ? {} : { $unset: { coordinates: 1 } }),
+        ...(hasPlace ? {} : { $unset: { coordinates: 1, cells: 1 } }),
       },
       { new: true, runValidators: true }
     );
@@ -246,6 +267,44 @@ export const lockCapsule = async (req, res) => {
   } catch (error) {
     if (error.name === 'ValidationError') return refuse(res, 400, 'invalid', 'That place is not valid');
     failed(res, error, 'locking capsule');
+  }
+};
+
+/**
+ * Deletes a draft or a capsule that has unlocked. Only the owner can, and a
+ * locked capsule stays until its date.
+ * DELETE /create/capsule/:id
+ */
+export const deleteCapsule = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const capsule = await Capsule.findById(id).select('title owner locked lockDate lockLocation').lean();
+    if (!capsule) return refuse(res, 404, 'not-found', 'This capsule does not exist');
+    if (!isOwner(capsule, req.user.id)) {
+      return refuse(res, 403, 'not-allowed', 'Only the person who made this capsule can delete it');
+    }
+
+    const refuseLocked = () =>
+      refuse(res, 423, 'locked', 'This capsule is locked and cannot be deleted before it opens', lockDetails(capsule));
+    if (!canDelete(capsule, req.user.id)) return refuseLocked();
+
+    // First, so that the last live changes are saved and their files are cleaned up too.
+    await rooms.close(id, CLOSE.notFound, 'the capsule was deleted');
+    // Checked again while deleting, because it may have been locked in another tab just now.
+    const deleted = await Capsule.findOneAndDelete({ _id: id, owner: req.user.id, ...notLocked() }).lean();
+    if (!deleted) {
+      if (await Capsule.exists({ _id: id })) return refuseLocked();
+      return refuse(res, 404, 'not-found', 'This capsule does not exist');
+    }
+
+    media.contentChanged(deleted.content, []);
+    // The capsule is gone by now, so a problem with what is left over is not the person's problem.
+    await Promise.all([LiveDoc.deleteOne({ _id: id }), Activity.deleteMany({ capsule: id })]).catch((error) =>
+      console.error(`Could not clean up after capsule ${id}:`, error)
+    );
+    res.json({ id });
+  } catch (error) {
+    failed(res, error, 'deleting capsule');
   }
 };
 

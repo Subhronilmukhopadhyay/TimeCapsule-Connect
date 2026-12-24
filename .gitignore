@@ -17,6 +17,7 @@ local/sample-login.txt
 
 # OS files
 .DS_Store
+.claude
 
 # IDE files
 .vscode/

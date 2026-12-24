@@ -1,54 +1,37 @@
 /* components/create-capsule/sidebar/Collaborators.module.css */
 .collaboratorsSection {
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .collaboratorsTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 12px 4px;
+  font-size: 1.02rem;
+  font-weight: 700;
 }
 
 .count {
-  padding: 0 8px;
-  border-radius: 10px;
-  background-color: #e9efff;
-  color: #345bdb;
-  font-size: 13px;
+  padding: 0.05rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--color-gulal-tint);
+  color: var(--color-gulal-deep);
+  font-size: 0.88rem;
 }
 
 .collaboratorsList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  gap: 6px;
 }
 
 .collaborator {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.collaboratorAvatar {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.smallAvatar {
-  width: 26px;
-  height: 26px;
-  font-size: 10px;
+  gap: 12px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 999px;
+  background-color: var(--color-mist);
 }
 
 .collaboratorInfo {
@@ -56,8 +39,9 @@
 }
 
 .collaboratorName {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 0.97rem;
+  font-weight: 600;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
@@ -65,32 +49,39 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #6b7280;
+  color: var(--color-peacock-deep);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .status::before {
   content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: #1f9d5f;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--color-peacock);
 }
 
 .writing {
-  color: #345bdb;
+  color: var(--color-gulal-deep);
 }
 
 .writing::before {
-  background-color: #4a6ef5;
+  background-color: var(--color-gulal);
+  animation: tc-pulse 1.8s ease-out infinite;
+}
+
+.away {
+  color: var(--color-muted);
 }
 
 .away::before {
-  background-color: #b3b9c9;
+  background-color: var(--color-haze);
 }
 
 .emptyState {
-  margin-top: 12px;
-  font-size: 13px;
-  color: #6b7280;
+  margin: 12px 4px 0;
+  color: var(--color-muted);
+  font-size: 0.93rem;
+  line-height: 1.5;
 }

@@ -1,17 +1,11 @@
-import { useLoad } from '../../services/useLoad';
-import CapsuleGrid, { Loaded } from './CapsuleGrid';
+import CapsuleFeed from './CapsuleFeed';
+import PageTitle from './PageTitle';
 
-const Bookmarks = () => {
-  const request = useLoad('/view/capsule/bookmarks');
-
-  return (
-    <div className="p-4">
-      <h2 className="text-2xl font-bold mb-4">Bookmarks</h2>
-      <Loaded request={request}>
-        {(capsules) => <CapsuleGrid capsules={capsules} empty="No bookmarks yet. Use the bookmark button while reading a capsule." />}
-      </Loaded>
-    </div>
-  );
-};
+const Bookmarks = () => (
+  <>
+    <PageTitle title="Bookmarks">The capsules you want to find again.</PageTitle>
+    <CapsuleFeed path="/view/capsule/bookmarks" empty="No bookmarks yet. Use the bookmark button while reading a capsule." scroll />
+  </>
+);
 
 export default Bookmarks;

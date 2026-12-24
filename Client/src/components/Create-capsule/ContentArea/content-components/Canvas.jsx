@@ -264,8 +264,7 @@ const StatusBar = () => {
   return (
     <div className={styles.statusBar}>
       <span>{words} {words === 1 ? 'word' : 'words'}</span>
-      <span>{characters} characters</span>
-      <span className={styles.statusSpacer} />
+      <span className={styles.characters}>{characters} {characters === 1 ? 'character' : 'characters'}</span>
       <SaveStatus />
     </div>
   );

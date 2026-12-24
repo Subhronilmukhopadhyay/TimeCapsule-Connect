@@ -1,36 +1,10 @@
 import Capsule from '../models/capsule.js';
 import { rooms } from '../live/index.js';
-import { isLocked, isOwner } from '../utils/capsuleAccess.js';
-import { distanceBetween, needsPlace, summarize } from '../utils/capsuleSummary.js';
+import { canEdit, canKnow, isLocked, isOwner, isPrivate } from '../utils/capsuleAccess.js';
+import { needsPlace } from '../utils/capsuleSummary.js';
+import { distanceBetween, RADIUS_M } from '../utils/places.js';
 import { failed, refuse } from '../utils/responses.js';
 import { namesOf } from '../utils/users.js';
-
-const MAX_PAGE_SIZE = 50;
-const SOON_MS = 3 * 24 * 60 * 60 * 1000;
-const NEARBY_KM = 10;
-const EARTH_RADIUS_KM = 6371;
-/** How close a reader has to be to open a capsule that is tied to a place. */
-const PLACE_RADIUS_M = 500;
-
-/** Lists only need these parts. */
-const LIST_FIELDS =
-  'title content inMaking locked lockDate lockLocation coordinates openedBy isCollab owner createdAt lastEdited';
-
-const positiveInteger = (value, fallback, max = Number.MAX_SAFE_INTEGER) => {
-  const number = Number.parseInt(value, 10);
-  return Number.isInteger(number) && number > 0 ? Math.min(number, max) : fallback;
-};
-
-const toList = async (capsules, userId) => {
-  const names = await namesOf(capsules.map((capsule) => capsule.owner));
-  return capsules.map((capsule) => summarize(capsule, userId, names.get(capsule.owner)));
-};
-
-/** Capsules that were locked and whose date has come. Drafts are never public. */
-const opened = (now = new Date()) => ({
-  inMaking: false,
-  $or: [{ locked: false }, { lockDate: { $lte: now } }],
-});
 
 /** `null` when the capsule may be read, otherwise why not. */
 const closedReason = (capsule, userId) => {
@@ -47,6 +21,8 @@ const describe = async (capsule, userId) => {
     author: names.get(capsule.owner) ?? null,
     createdAt: capsule.createdAt,
     isOwner: isOwner(capsule, userId),
+    isPrivate: isPrivate(capsule),
+    canEdit: !closed && canEdit(capsule, userId),
     inMaking: capsule.inMaking,
     closed,
     unlockDate: capsule.lockDate ?? null,
@@ -65,8 +41,15 @@ const findReadable = async (req, res) => {
     refuse(res, 404, 'not-found', 'This capsule does not exist');
     return null;
   }
-  if (capsule.inMaking && !capsule.isCollab && !isOwner(capsule, req.user.id)) {
-    refuse(res, 403, 'not-allowed', 'This capsule is still being made. Its maker has not shared it yet.');
+  if (!canKnow(capsule, req.user.id)) {
+    refuse(
+      res,
+      403,
+      'not-allowed',
+      capsule.inMaking
+        ? 'This capsule is still being made. Its maker has not shared it yet.'
+        : 'This capsule is private. Only its maker and the people who worked on it can open it.'
+    );
     return null;
   }
   return capsule;
@@ -105,7 +88,7 @@ export const openAtPlace = async (req, res) => {
 
     if (needsPlace(capsule, req.user.id)) {
       const metres = distanceBetween([longitude, latitude], capsule.coordinates.coordinates);
-      if (metres > PLACE_RADIUS_M) {
+      if (metres > RADIUS_M.here) {
         const away = metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(metres < 10000 ? 1 : 0)} km`;
         return refuse(res, 403, 'too-far', `You are about ${away} away from the place where this capsule opens`);
       }
@@ -115,125 +98,6 @@ export const openAtPlace = async (req, res) => {
     res.json(await describe(capsule, req.user.id));
   } catch (error) {
     failed(res, error, 'opening capsule');
-  }
-};
-
-/** Everything the signed-in person made. GET /view/capsule/user */
-export const myCapsules = async (req, res) => {
-  try {
-    const capsules = await Capsule.find({ owner: req.user.id })
-      .select(LIST_FIELDS)
-      .sort({ lastEdited: -1 })
-      .lean();
-    res.json(await toList(capsules, req.user.id));
-  } catch (error) {
-    failed(res, error, 'listing capsules');
-  }
-};
-
-/** Other people's capsules that the signed-in person has worked on. GET /view/capsule/shared */
-export const sharedCapsules = async (req, res) => {
-  try {
-    const capsules = await Capsule.find({ collaborators: req.user.id, owner: { $ne: req.user.id } })
-      .select(LIST_FIELDS)
-      .sort({ lastEdited: -1 })
-      .lean();
-    res.json(await toList(capsules, req.user.id));
-  } catch (error) {
-    failed(res, error, 'listing shared capsules');
-  }
-};
-
-/** What the signed-in person bookmarked. GET /view/capsule/bookmarks */
-export const bookmarkedCapsules = async (req, res) => {
-  try {
-    const capsules = await Capsule.find({ bookmarks: req.user.id })
-      .select(LIST_FIELDS)
-      .sort({ createdAt: -1 })
-      .lean();
-    res.json(await toList(capsules, req.user.id));
-  } catch (error) {
-    failed(res, error, 'listing bookmarks');
-  }
-};
-
-/**
- * Capsules anyone may read, a page at a time.
- * GET /view/capsule?page=1&limit=10
- */
-export const exploreCapsules = async (req, res) => {
-  try {
-    const page = positiveInteger(req.query.page, 1);
-    const limit = positiveInteger(req.query.limit, 10, MAX_PAGE_SIZE);
-    const skip = (page - 1) * limit;
-
-    const [capsules, total] = await Promise.all([
-      Capsule.find(opened()).select(LIST_FIELDS).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(limit).lean(),
-      Capsule.countDocuments(opened()),
-    ]);
-
-    res.json({
-      data: await toList(capsules, req.user.id),
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
-      hasMore: skip + capsules.length < total,
-    });
-  } catch (error) {
-    failed(res, error, 'listing capsules');
-  }
-};
-
-/**
- * Locked capsules worth waiting for: those that open within three days, and
- * those close to the reader when a location is given.
- * GET /view/capsule/upcoming?latitude=&longitude=
- */
-export const upcomingCapsules = async (req, res) => {
-  try {
-    const now = new Date();
-    const latitude = Number.parseFloat(req.query.latitude);
-    const longitude = Number.parseFloat(req.query.longitude);
-    const nearby =
-      Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
-        ? [{ coordinates: { $geoWithin: { $centerSphere: [[longitude, latitude], NEARBY_KM / EARTH_RADIUS_KM] } } }]
-        : [];
-
-    const capsules = await Capsule.find({
-      locked: true,
-      lockDate: { $gt: now },
-      $or: [{ lockDate: { $lte: new Date(now.getTime() + SOON_MS) } }, ...nearby],
-    })
-      .select(LIST_FIELDS)
-      .sort({ lockDate: 1 })
-      .limit(MAX_PAGE_SIZE)
-      .lean();
-    res.json(await toList(capsules, req.user.id));
-  } catch (error) {
-    failed(res, error, 'listing locked capsules');
-  }
-};
-
-/**
- * Finds capsules by title among the ones the signed-in person may see.
- * GET /view/capsule/search?q=
- */
-export const searchCapsules = async (req, res) => {
-  try {
-    const words = String(req.query.q ?? '').trim().slice(0, 100);
-    if (!words) return res.json([]);
-
-    const title = new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    const capsules = await Capsule.find({
-      title,
-      $or: [{ owner: req.user.id }, { collaborators: req.user.id }, opened()],
-    })
-      .select(LIST_FIELDS)
-      .sort({ lastEdited: -1 })
-      .limit(MAX_PAGE_SIZE)
-      .lean();
-    res.json(await toList(capsules, req.user.id));
-  } catch (error) {
-    failed(res, error, 'searching capsules');
   }
 };
 

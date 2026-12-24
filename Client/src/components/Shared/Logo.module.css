@@ -1,0 +1,55 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--color-ink);
+}
+
+.onInk {
+  color: #fff;
+}
+
+.word {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.second {
+  font-weight: 400;
+  opacity: 0.72;
+}
+
+.mark {
+  flex: none;
+  overflow: visible;
+}
+
+/* The narrowest phones: leaves room for a button beside it. */
+@media (max-width: 350px) {
+  .logo {
+    gap: 0.4rem;
+  }
+
+  .word {
+    font-size: 0.82rem;
+  }
+}
+
+.lid,
+.base {
+  transition: transform 0.45s var(--ease-spring);
+}
+
+/* The capsule opens a little under the pointer. */
+a:hover .lid,
+button:hover .lid {
+  transform: translateY(-2.4px);
+}
+
+a:hover .base,
+button:hover .base {
+  transform: translateY(2.4px);
+}

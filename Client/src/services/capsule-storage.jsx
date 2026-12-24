@@ -66,6 +66,9 @@ export const setCapsuleLive = (id, isCollab) =>
 export const lockCapsule = (id, lockSettings) =>
   ask(api.patch(`/create/capsule/${id}/lock`, { lockSettings }));
 
+/** Deletes a draft or an unlocked capsule for good. The server refuses for a locked one. */
+export const deleteCapsule = (id) => ask(api.delete(`/create/capsule/${id}`));
+
 export const loadActivity = (id) => ask(api.get(`/create/capsule/${id}/activity`));
 
 export const reportActivity = (id, entries) =>

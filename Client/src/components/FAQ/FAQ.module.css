@@ -1,103 +1,134 @@
 .faq {
-  padding: 96px 24px;
-  background-color: var(--tc-surface-alt);
-  border-top: 1px solid var(--tc-line);
+  padding: clamp(72px, 8vw, 120px) clamp(16px, 3vw, 28px) clamp(56px, 6vw, 90px);
 }
 
 .inner {
-  max-width: 840px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 72px);
+  max-width: var(--tc-max);
   margin: 0 auto;
 }
 
-.sectionHead {
-  text-align: center;
-  margin-bottom: 44px;
+.head {
+  position: sticky;
+  top: 120px;
+  align-self: start;
 }
 
-.kicker {
-  display: inline-block;
-  padding: 5px 13px;
-  border-radius: 999px;
-  background: rgba(99, 102, 241, 0.12);
-  color: #4f46e5;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.head h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.8rem);
 }
 
-.sectionHead h2 {
-  margin: 18px 0 0;
-  font-size: clamp(1.85rem, 3.4vw, 2.5rem);
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--tc-ink);
+.head p {
+  margin-top: 1rem;
+  color: var(--color-soft);
+  font-size: 1.1rem;
+}
+
+.art {
+  max-width: 370px;
+  margin-top: 26px;
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 12px;
+  interpolate-size: allow-keywords;
 }
 
 .item {
-  background: var(--tc-surface);
-  border: 1px solid var(--tc-line);
-  border-radius: 12px;
-  overflow: hidden;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  border-radius: 34px;
+  background: rgb(255 255 255 / 0.84);
+  box-shadow: inset 0 0 0 1px #fff, 0 10px 30px -22px rgb(40 22 100 / 0.5);
+  transition: background-color 0.25s ease;
 }
 
 .item[open] {
-  border-color: rgba(74, 110, 245, 0.4);
-  box-shadow: var(--tc-shadow-sm);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #fff, var(--shadow-card);
+}
+
+/* Browsers that know how slide the answer open; the others just show it. */
+.item::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 0.35s var(--ease-spring), content-visibility 0.35s allow-discrete;
+}
+
+.item[open]::details-content {
+  block-size: auto;
 }
 
 .item summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 19px 22px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--tc-ink);
-  cursor: pointer;
+  gap: 18px;
+  padding: 16px 16px 16px 28px;
+  border-radius: 34px;
+  font-size: clamp(1.02rem, 1.4vw, 1.14rem);
+  font-weight: 700;
+  line-height: 1.35;
   list-style: none;
 }
 
-/* Hide the native disclosure triangle in both engines. */
 .item summary::-webkit-details-marker {
   display: none;
 }
 
-.item summary::marker {
-  content: '';
+.plus {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 999px;
+  color: var(--deep);
+  background: var(--tint);
+  transition: transform 0.4s var(--ease-spring), color 0.2s ease, background-color 0.2s ease;
 }
 
-.chevron {
-  display: inline-flex;
-  color: var(--tc-muted);
-  transition: transform 0.18s ease;
-  flex-shrink: 0;
-}
-
-.item[open] .chevron {
-  transform: rotate(180deg);
-  color: var(--tc-primary);
+.item[open] .plus {
+  color: #fff;
+  background: var(--deep);
+  transform: rotate(135deg);
 }
 
 .item p {
-  margin: 0;
-  padding: 0 22px 21px;
-  font-size: 0.95rem;
-  line-height: 1.72;
-  color: var(--tc-ink-soft);
+  padding: 0 76px 26px 28px;
+  color: var(--color-soft);
+  font-size: 1.03rem;
+  line-height: 1.62;
 }
 
-@media (max-width: 640px) {
-  .faq {
-    padding: 68px 18px;
+.item:nth-child(6n + 1) { --tint: var(--color-gulal-tint); --deep: var(--color-gulal-deep); }
+.item:nth-child(6n + 2) { --tint: var(--color-tangerine-tint); --deep: var(--color-tangerine-deep); }
+.item:nth-child(6n + 3) { --tint: var(--color-marigold-tint); --deep: var(--color-marigold-deep); }
+.item:nth-child(6n + 4) { --tint: var(--color-peacock-tint); --deep: var(--color-peacock-deep); }
+.item:nth-child(6n + 5) { --tint: var(--color-neel-tint); --deep: var(--color-neel-deep); }
+.item:nth-child(6n + 6) { --tint: var(--color-jamun-tint); --deep: var(--color-jamun-deep); }
+
+@media (max-width: 860px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head {
+    position: static;
+    text-align: center;
+  }
+
+  .art {
+    display: none;
+  }
+
+  .item summary {
+    padding-left: 22px;
+  }
+
+  .item p {
+    padding: 0 24px 24px 22px;
   }
 }

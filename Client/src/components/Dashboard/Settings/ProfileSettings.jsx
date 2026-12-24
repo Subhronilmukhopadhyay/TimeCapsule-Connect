@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { CircleAlert, CircleCheck } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import api from '../../../services/api';
 import { describeError } from '../../../services/errors';
 import { login as authLogin } from '../../../store/slices/authSlice';
+import Avatar from '../../Shared/Avatar';
 
-const field = 'w-full border p-2 rounded';
-const button = 'bg-blue-600 text-white px-4 py-2 rounded cursor-pointer disabled:opacity-60';
+const label = 'block font-semibold';
+const field = 'tc-field mt-1.5 font-normal';
 
 /** A form that sends itself and says whether it worked. */
 const SettingsForm = ({ title, submitLabel, done, onSubmit, children }) => {
@@ -30,15 +32,21 @@ const SettingsForm = ({ title, submitLabel, done, onSubmit, children }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 mb-10">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <form onSubmit={handleSubmit} className="tc-glass mb-6 space-y-5 rounded-[40px] p-6 sm:p-9">
+      <h2 className="tc-title text-[1.3rem]">{title}</h2>
       {children}
       {result && (
-        <p role={result.ok ? 'status' : 'alert'} className={result.ok ? 'text-green-700' : 'text-red-600'}>
+        <p
+          role={result.ok ? 'status' : 'alert'}
+          className={`flex items-start gap-2.5 rounded-[18px] px-4 py-3 font-semibold ${
+            result.ok ? 'bg-peacock-tint text-peacock-deep' : 'bg-[#ffe6ea] text-[#a30f30]'
+          }`}
+        >
+          {result.ok ? <CircleCheck size={20} className="mt-0.5 flex-none" aria-hidden="true" /> : <CircleAlert size={20} className="mt-0.5 flex-none" aria-hidden="true" />}
           {result.text}
         </p>
       )}
-      <button type="submit" className={button} disabled={isSending}>{submitLabel}</button>
+      <button type="submit" className="tc-btn tc-btn-primary" disabled={isSending}>{submitLabel}</button>
     </form>
   );
 };
@@ -57,34 +65,41 @@ const ProfileSettings = () => {
 
   return (
     <>
-      <SettingsForm title="Profile Information" submitLabel="Save" done="Your profile was saved." onSubmit={saveName}>
-        <label className="block">
+      <SettingsForm title="Profile information" submitLabel="Save" done="Your profile was saved." onSubmit={saveName}>
+        <div className="flex items-center gap-4 rounded-full bg-mist p-3 pr-6">
+          <Avatar id={user?.id} name={user?.name || user?.username} size={64} />
+          <div className="min-w-0">
+            <p className="truncate text-[1.15rem] font-bold">{user?.name || user?.username}</p>
+            {user?.username && <p className="truncate text-muted">@{user.username}</p>}
+          </div>
+        </div>
+        <label className={label}>
           Name
           <input type="text" name="name" defaultValue={user?.name ?? ''} required maxLength={100} className={field} />
         </label>
-        <label className="block">
+        <label className={label}>
           Email
-          <input type="email" value={user?.email ?? ''} disabled className={`${field} bg-gray-100 text-gray-600`} />
+          <input type="email" value={user?.email ?? ''} disabled className={field} />
         </label>
       </SettingsForm>
 
       <SettingsForm
-        title={user?.has_password ? 'Change Password' : 'Set a Password'}
+        title={user?.has_password ? 'Change password' : 'Set a password'}
         submitLabel={user?.has_password ? 'Change password' : 'Set password'}
         done="Your password was saved."
         onSubmit={savePassword}
       >
         {user?.has_password && (
-          <label className="block">
+          <label className={label}>
             Current password
             <input type="password" name="currentPassword" required autoComplete="current-password" className={field} />
           </label>
         )}
-        <label className="block">
+        <label className={label}>
           New password
           <input type="password" name="newPassword" required minLength={8} autoComplete="new-password" className={field} />
         </label>
-        <label className="block">
+        <label className={label}>
           Repeat the new password
           <input type="password" name="repeated" required autoComplete="new-password" className={field} />
         </label>

@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@hocuspocus/provider": "^3.1.1",
     "@react-google-maps/api": "^2.20.6",
     "@reduxjs/toolkit": "^2.8.2",
@@ -26,7 +28,6 @@
     "is-hotkey": "^0.2.0",
     "js": "^0.1.0",
     "leaflet": "^1.9.4",
-    "lottie-react": "^2.4.1",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
