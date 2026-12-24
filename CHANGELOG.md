@@ -5,6 +5,64 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-24
+
+> **Upgrading:** this release changes who may open a capsule and how live
+> editing is hosted, so deploy the client and the server together.
+>
+> - Run `npm install` in both `Client/` and `server/`.
+> - Live editing now runs inside the API server. The separate `y-websocket`
+>   server on port 1234 is no longer used and can be stopped.
+> - `TRUST_PROXY` and `RATE_LIMIT_MAX` are new optional settings; see
+>   [`server/.env.example`](server/.env.example).
+>
+> There is no new SQL migration.
+
+### Changed
+
+- **Breaking:** drafts are private. Other signed-in people can open or edit a
+  draft only while its owner has live editing turned on.
+- **Breaking:** a locked capsule is closed to everyone, including its owner,
+  until it opens. After that any signed-in person can read it.
+- **Breaking:** a capsule locked to a place can only be read after opening it
+  once within 500 m of that place. Choosing a place is now optional.
+- **Breaking:** live editing is served by the API server, which checks who may
+  join, instead of by a separate `y-websocket` process.
+- Unlock dates start at midnight in the time zone of the person who locks the
+  capsule.
+- The activity list says what each person did: words written, pictures added,
+  moved or resized, title changes.
+- Request limits count per signed-in person rather than per network address.
+
+### Added
+
+- Saving shows its state, retries, and asks what to keep when a capsule was
+  changed in another tab.
+- Pictures can be dragged to a new place in the text or put anywhere on the page.
+- Working likes, bookmarks, download, print and share on the reading page.
+- Dashboard search, bookmarks, and notifications about your own capsules.
+- Settings for name and password, and account deletion. Uploaded files stay in
+  Google Drive.
+- The editor fits phones and tablets.
+- Local development setup: `dev.sh`, `docker-compose.yml` and `local/`.
+
+### Fixed
+
+- The editor no longer flickers or rebuilds itself while loading or connecting.
+- Resizing moves only the side that is dragged, and moving a picture leaves the
+  text where it is.
+- One person with several tabs, or after a reload, counts as one collaborator.
+- Text is kept when live editing is turned on or off or the connection drops.
+- My Capsules and Shared with Me show the right capsules, and Explore no longer
+  repeats failed requests without end.
+- Videos, audio and files play and download on the reading page.
+- Locking works when Google Maps cannot load, and keeps the creation date.
+- Sign-up and login say what is wrong instead of a general error.
+
+### Removed
+
+- The Messages menu entry and the notification settings, which did nothing.
+
 ## [1.2.0] - 2026-08-17
 
 > **Upgrading requires a database migration.** The password login and
@@ -125,6 +183,7 @@ Beta release.
 
 Initial alpha.
 
+[2.0.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Subhronilmukhopadhyay/TimeCapsule-Connect/compare/v0.2.0-beta...v1.0.0
