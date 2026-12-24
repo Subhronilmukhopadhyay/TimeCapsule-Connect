@@ -1,80 +1,83 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { pool } from '../config/db.js';
+import { legacyEmail } from '../utils/emails.js';
+import { failed } from '../utils/responses.js';
+import { endSession, startSession } from '../utils/session.js';
 import 'dotenv/config';
 
-const isProduction = () => process.env.NODE_ENV === 'production';
+const USER_FIELDS = 'id, name, username, email, avatar_url, password, google_id';
+
+/** Never ship the password hash back to the browser. */
+export const publicUser = ({ id, name, username, email, avatar_url, password }) => ({
+  id,
+  name,
+  username,
+  email,
+  avatar_url,
+  has_password: Boolean(password),
+});
+
+export const findUserById = async (id) => {
+  const { rows } = await pool.query(`SELECT ${USER_FIELDS} FROM userlogin WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+};
 
 /**
- * One definition of the session cookie for every sign-in path.
- *
- * Production serves the client and API from different hosts, so the cookie must
- * be SameSite=None; Secure. Locally both are on localhost (cookies ignore the
- * port) where Lax works and None would be rejected outright for lacking Secure.
+ * Compares case-insensitively so "Ada@x.com" cannot become a second account
+ * alongside "ada@x.com" — the Google merge looks users up the same way.
  */
-export const sessionCookieOptions = () => ({
-  httpOnly: true,
-  secure: isProduction(),
-  sameSite: isProduction() ? 'None' : 'Lax',
-  maxAge: 3600000,
-});
+const findUserByEmail = async (email) => {
+  const { rows } = await pool.query(
+    `SELECT ${USER_FIELDS} FROM userlogin WHERE LOWER(email) = ANY($1)
+      ORDER BY (LOWER(email) = $2) DESC`,
+    [[email, legacyEmail(email)], email]
+  );
+  return rows[0] ?? null;
+};
 
 export const registerUser = async (req, res) => {
   try {
-    // console.log(req.body);
-    const { name, username, email, phoneNo, password, confirmPassword, dateOfBirth } = req.body;
+    const { name, username, email, phoneNo, password, dateOfBirth } = req.body;
 
-    if (password !== confirmPassword) {
-      return res.status(400).json({ message: "Passwords do not match" });
+    const existing = await findUserByEmail(email);
+    if (existing) {
+      return res.status(400).json({
+        field: 'email',
+        error: existing.google_id
+          ? 'This email already signs in with Google. Use "Continue with Google" instead.'
+          : 'Email already in use',
+      });
     }
 
-    // Compare case-insensitively so "Ada@x.com" cannot become a second account
-    // alongside "ada@x.com" — the Google merge looks users up the same way.
-    const checkUserQuery = 'SELECT id, google_id FROM userlogin WHERE LOWER(email) = LOWER($1)';
-    const existingEmail = await pool.query(checkUserQuery, [email]);
-
-    if (existingEmail.rows.length > 0) {
-      if (existingEmail.rows[0].google_id) {
-        return res.status(400).json({
-          error: 'This email already signs in with Google. Use "Continue with Google" instead.',
-        });
-      }
-      return res.status(400).json({ error: 'Email already in use' });
+    const sameName = await pool.query('SELECT id FROM userlogin WHERE username = $1', [username]);
+    if (sameName.rows.length > 0) {
+      return res.status(400).json({ field: 'username', error: 'Username already in use' });
     }
 
-    const usernameCheckQuery = 'SELECT id FROM userlogin WHERE username = $1';
-    const existingUsername = await pool.query(usernameCheckQuery, [username]);
-
-    if (existingUsername.rows.length > 0) {
-      return res.status(400).json({ error: 'Username already in use' });
-    }
     const hashedPassword = await bcrypt.hash(password, 10);
+    const { rows } = await pool.query(
+      `INSERT INTO userlogin (name, username, email, phone_no, password, date_of_birth)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${USER_FIELDS}`,
+      [name, username, email, phoneNo || null, hashedPassword, dateOfBirth]
+    );
 
-    const insertUserQuery = 'INSERT INTO userlogin (name, username, email, phone_no, password, date_of_birth) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id';
-    const newUser = await pool.query(insertUserQuery, [name, username, email, phoneNo, hashedPassword, dateOfBirth]);
-    const token = jwt.sign({ id: newUser.rows[0].id }, process.env.JWT_SECRET, { expiresIn: '1h' });
-
-    res.cookie('token', token, sessionCookieOptions());
-
-    res.status(201).json({ message: 'User registered successfully', userId: newUser.rows[0].id });
-
+    startSession(res, rows[0]);
+    res.status(201).json({ message: 'User registered successfully', user: publicUser(rows[0]) });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal Server Error' });
+    // Two people taking the same name at the same moment.
+    if (error.code === '23505') {
+      return res.status(400).json({ error: 'That username or email was just taken' });
+    }
+    failed(res, error, 'registering');
   }
 };
 
 export const loginUser = async (req, res) => {
   try {
-    // console.log('Received CSRF header:', req.headers['x-csrf-token']);
     const { email, password } = req.body;
 
-    const query =
-      'SELECT id, username, email, password, google_id FROM userlogin WHERE LOWER(email) = LOWER($1)';
-    const { rows } = await pool.query(query, [email]);
-    if (rows.length === 0) return res.status(401).json({ error: 'Invalid credentials' });
-
-    const user = rows[0];
+    const user = await findUserByEmail(email);
+    if (!user) return res.status(401).json({ error: 'Invalid email or password' });
 
     // Accounts created through Google have no password to compare against.
     if (!user.password) {
@@ -83,27 +86,19 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    const validPassword = await bcrypt.compare(password, user.password);
-    if (!validPassword) return res.status(401).json({ error: 'Invalid credentials' });
-    const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, {
-      expiresIn: '1h',
-    });
+    if (!(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
 
-    res.cookie('token', token, sessionCookieOptions());
-
-    // Never ship the password hash back to the browser.
-    const { password: _password, ...safeUser } = user;
-    res.json({ message: 'Login successful', user: safeUser });
+    startSession(res, user);
+    res.json({ message: 'Login successful', user: publicUser(user) });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal Server Error' });
+    failed(res, error, 'signing in');
   }
 };
 
 // Logout route
-export const logout = async (req, res) => {
-  // clearCookie only matches when the attributes match how it was set.
-  const { maxAge: _maxAge, ...options } = sessionCookieOptions();
-  res.clearCookie('token', options);
+export const logout = (req, res) => {
+  endSession(res);
   res.status(200).json({ message: 'Logged out successfully' });
 };

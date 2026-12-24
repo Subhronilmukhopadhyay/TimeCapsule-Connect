@@ -2,11 +2,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
 import { Editable, useSlate, ReactEditor } from 'slate-react';
-import { Editor, Element as SlateElement, Node, Range, Transforms } from 'slate';
+import { Editor, Element as SlateElement, Node, Range, Text, Transforms } from 'slate';
 import { useEditor } from '../../../../services/EditorContext';
 import { toggleMark, toggleBlock } from '../../../../services/editor-utils';
-import { insertMedia, mediaTypeForFile, insertLink } from '../../../../services/withMedia';
+import { insertFiles } from '../../../../services/uploads';
+import { insertLink, isMediaNode } from '../../../../services/withMedia';
+import { ContentBlock, ContentLeaf } from '../../Content/ContentBlock';
+import page from '../../Content/Page.module.css';
+import SaveStatus from '../../SaveNotice/SaveStatus';
 import styles from './CanvasWorkspace.module.css';
+import LiveCursors from './LiveCursors';
 import MediaElement from './MediaElement';
 
 const MARK_HOTKEYS = {
@@ -27,9 +32,6 @@ const BLOCK_HOTKEYS = {
   'mod+shift+9': 'block-quote',
 };
 
-const MEDIA_TYPES = ['image', 'video', 'audio', 'file'];
-const MAX_INLINE_BYTES = 2000 * 1024 * 1024; // matches the upload service ceiling
-
 /** Blocks that should not continue themselves when you press Enter at the end. */
 const SINGLE_LINE_BLOCKS = ['heading-one', 'heading-two', 'heading-three'];
 
@@ -42,109 +44,14 @@ const isBlockElement = (editor) => (n) =>
   !Editor.isEditor(n) && SlateElement.isElement(n) && Editor.isBlock(editor, n);
 
 const CanvasWorkspace = () => {
-  const { editor } = useEditor();
+  const { editor, isLive, isSwitching, currentUser } = useEditor();
   const [dropActive, setDropActive] = useState(false);
 
-  const renderElement = useCallback((props) => {
-    const { element } = props;
-    const type = element.type;
-
-    if (MEDIA_TYPES.includes(type)) {
-      return <MediaElement {...props} mediaType={type} />;
-    }
-
-    // Alignment applies to every text block.
-    const style = element.align ? { textAlign: element.align } : undefined;
-
-    switch (type) {
-      case 'heading-one':
-        return <h1 {...props.attributes} style={style}>{props.children}</h1>;
-      case 'heading-two':
-        return <h2 {...props.attributes} style={style}>{props.children}</h2>;
-      case 'heading-three':
-        return <h3 {...props.attributes} style={style}>{props.children}</h3>;
-      case 'bulleted-list':
-        return <ul {...props.attributes} className={styles.list}>{props.children}</ul>;
-      case 'numbered-list':
-        return <ol {...props.attributes} className={styles.list}>{props.children}</ol>;
-      case 'list-item':
-        return <li {...props.attributes} style={style}>{props.children}</li>;
-      case 'block-quote':
-        return <blockquote {...props.attributes} className={styles.quote} style={style}>{props.children}</blockquote>;
-      case 'code-block':
-        return (
-          <pre {...props.attributes} className={styles.codeBlock}>
-            <code>{props.children}</code>
-          </pre>
-        );
-      case 'divider':
-        return (
-          <div {...props.attributes}>
-            <div contentEditable={false}><hr className={styles.divider} /></div>
-            {props.children}
-          </div>
-        );
-      case 'link':
-        return (
-          <a
-            {...props.attributes}
-            href={element.url}
-            className={styles.link}
-            title={element.url}
-            // Ctrl/Cmd-click to follow, like every other editor.
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey) {
-                window.open(element.url, '_blank', 'noopener,noreferrer');
-              }
-            }}
-          >
-            {props.children}
-          </a>
-        );
-      default:
-        return <p {...props.attributes} style={style}>{props.children}</p>;
-    }
-  }, []);
-
-  const renderLeaf = useCallback((props) => {
-    let { attributes, children, leaf } = props;
-
-    if (leaf.bold) children = <strong>{children}</strong>;
-    if (leaf.italic) children = <em>{children}</em>;
-    if (leaf.underline) children = <u>{children}</u>;
-    if (leaf.strikethrough) children = <s>{children}</s>;
-    if (leaf.code) children = <code className={styles.inlineCode}>{children}</code>;
-
-    const style = {};
-    if (leaf.fontFamily) style.fontFamily = leaf.fontFamily;
-    if (leaf.fontSize) style.fontSize = leaf.fontSize;
-    if (leaf.color) style.color = leaf.color;
-    if (leaf.backgroundColor) style.backgroundColor = leaf.backgroundColor;
-    if (leaf.highlight) style.backgroundColor = leaf.highlight;
-
-    return <span {...attributes} style={style}>{children}</span>;
-  }, []);
-
-  /** Turns dropped or pasted files into media blocks. */
-  const insertFiles = useCallback(
-    (files) => {
-      Array.from(files).forEach((file) => {
-        if (file.size > MAX_INLINE_BYTES) {
-          window.alert(`"${file.name}" is larger than the 2GB upload limit.`);
-          return;
-        }
-
-        insertMedia(editor, {
-          type: mediaTypeForFile(file),
-          url: URL.createObjectURL(file),
-          name: file.name,
-          mime: file.type,
-          size: file.size,
-        });
-      });
-    },
-    [editor]
+  const renderElement = useCallback(
+    (props) => (isMediaNode(props.element) ? <MediaElement {...props} /> : <ContentBlock {...props} />),
+    []
   );
+  const renderLeaf = useCallback((props) => <ContentLeaf {...props} />, []);
 
   const handleKeyDown = useCallback(
     (event) => {
@@ -164,6 +71,21 @@ const CanvasWorkspace = () => {
           toggleBlock(editor, BLOCK_HOTKEYS[hotkey]);
           return;
         }
+      }
+
+      // Handled explicitly rather than left to the browser's native undo, which
+      // does not reach Slate reliably and did nothing at all in collaborative
+      // mode. Works for both slate-history and the Yjs undo manager.
+      if (isHotkey('mod+z', event)) {
+        event.preventDefault();
+        editor.undo?.();
+        return;
+      }
+
+      if (isHotkey('mod+shift+z', event) || isHotkey('mod+y', event)) {
+        event.preventDefault();
+        editor.redo?.();
+        return;
       }
 
       if (isHotkey('mod+k', event)) {
@@ -233,14 +155,17 @@ const CanvasWorkspace = () => {
   const handlePaste = useCallback(
     (event) => {
       const files = event.clipboardData?.files;
-      if (files && files.length > 0) {
+      const text = event.clipboardData?.getData('text/plain');
+
+      // Excel and Word also put a picture of the copied text on the clipboard.
+      // When there is text, the text is what was meant.
+      if (files?.length > 0 && !text?.trim()) {
         event.preventDefault();
-        insertFiles(files);
+        insertFiles(editor, files);
         return;
       }
 
       // Pasting a bare URL over selected text turns it into a link.
-      const text = event.clipboardData?.getData('text/plain');
       if (text && /^https?:\/\/\S+$/i.test(text.trim())) {
         const { selection } = editor;
         if (selection && !Range.isCollapsed(selection)) {
@@ -249,7 +174,7 @@ const CanvasWorkspace = () => {
         }
       }
     },
-    [editor, insertFiles]
+    [editor]
   );
 
   const handleDrop = useCallback(
@@ -265,16 +190,25 @@ const CanvasWorkspace = () => {
         } catch {
           // Fall back to inserting at the current selection.
         }
-        insertFiles(files);
+        insertFiles(editor, files);
       }
     },
-    [editor, insertFiles]
+    [editor]
   );
+
+  /** A click next to the page puts the caret at the end, like a click below the text. */
+  const handleSheetClick = (event) => {
+    if (event.target.closest('[data-slate-editor]')) return;
+    ReactEditor.focus(editor);
+    Transforms.select(editor, Editor.end(editor, []));
+  };
 
   return (
     <div className={styles.canvasContainer}>
       <div
+        data-page-area
         className={`${styles.canvasSheet} ${dropActive ? styles.canvasSheetDropping : ''}`}
+        onClick={handleSheetClick}
         onDragOver={(event) => {
           if (event.dataTransfer?.types?.includes('Files')) {
             event.preventDefault();
@@ -286,20 +220,19 @@ const CanvasWorkspace = () => {
         }}
         onDrop={handleDrop}
       >
-        {/* Free-positioned media is absolutely placed against this wrapper, and
-            react-rnd bounds drags to it. It lives outside <Editable> so the
-            coordinate system does not depend on Slate forwarding DOM props. */}
-        <div className={styles.sheetPage} data-capsule-sheet="true">
+        <div className={styles.canvasPage}>
           <Editable
-            className={styles.canvasWorkspace}
+            className={`${page.page} ${styles.canvasEditable}`}
             renderElement={renderElement}
             renderLeaf={renderLeaf}
             placeholder="Start writing here..."
             spellCheck
             autoFocus
+            readOnly={isSwitching}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
           />
+          {isLive && <LiveCursors ownId={currentUser.id} />}
         </div>
         {dropActive && <div className={styles.dropHint}>Drop files to add them to your capsule</div>}
       </div>
@@ -308,32 +241,32 @@ const CanvasWorkspace = () => {
   );
 };
 
+/** The blocks that hold text, such as a paragraph or one list item. */
+const isTextBlock = (node) =>
+  SlateElement.isElement(node) && node.type !== 'link' && !isMediaNode(node) && node.children.some(Text.isText);
+
 /** Live word/character counts, the way a notepad status bar works. */
 const StatusBar = () => {
   const editor = useSlate();
-  const { isSaving, lastSaved } = useEditor();
+  const { children: content } = editor;
 
   const { words, characters } = useMemo(() => {
-    const text = editor.children.map((n) => Node.string(n)).join(' ');
-    const trimmed = text.trim();
+    const texts = [];
+    for (const [node] of Node.elements({ children: content })) {
+      if (isTextBlock(node)) texts.push(Node.string(node));
+    }
     return {
-      words: trimmed ? trimmed.split(/\s+/).length : 0,
-      characters: text.length,
+      words: texts.reduce((count, text) => count + text.split(/\s+/).filter(Boolean).length, 0),
+      characters: texts.reduce((count, text) => count + text.length, 0),
     };
-  }, [editor.children]);
+  }, [content]);
 
   return (
     <div className={styles.statusBar}>
       <span>{words} {words === 1 ? 'word' : 'words'}</span>
       <span>{characters} characters</span>
       <span className={styles.statusSpacer} />
-      <span>
-        {isSaving
-          ? 'Saving...'
-          : lastSaved
-            ? `Saved ${lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-            : 'Not saved yet'}
-      </span>
+      <SaveStatus />
     </div>
   );
 };

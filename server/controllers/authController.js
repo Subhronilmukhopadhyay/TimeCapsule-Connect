@@ -1,16 +1,23 @@
-import jwt from 'jsonwebtoken';
+import { endSession, needsRenewal, readSession, startSession } from '../utils/session.js';
 
+/**
+ * Lets signed-in people through.
+ *
+ * A session lasts an hour, but the hour restarts while someone keeps working.
+ * Without that, saving started to fail in the middle of writing a capsule.
+ */
 const authenticate = (req, res, next) => {
   const token = req.cookies.token;
-  if (!token) return res.status(401).json({ error: 'Access denied' });
+  const session = readSession(token);
 
-  try {
-    const verified = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = verified;
-    next();
-  } catch (error) {
-    res.status(400).json({ error: 'Invalid token' });
+  if (!session) {
+    if (token) endSession(res);
+    return res.status(401).json({ error: 'Please sign in to continue' });
   }
+
+  if (needsRenewal(session)) startSession(res, session);
+  req.user = session;
+  next();
 };
 
 export default authenticate;

@@ -1,5 +1,7 @@
 // services/editor-utils.js
 import { Editor, Transforms, Element as SlateElement } from 'slate';
+import { isFloatingMedia } from './media-layout.js';
+import { isMediaNode } from './withMedia.js';
 
 // Text formatting
 export const toggleMark = (editor, format) => {
@@ -17,11 +19,23 @@ export const isMarkActive = (editor, format) => {
   return marks ? marks[format] === true : false;
 };
 
+/** The value of a mark such as `color` at the caret, if it has one. */
+export const markValue = (editor, format) => Editor.marks(editor)?.[format];
+
+/** Sets a mark to a value; without one the mark is removed. */
+export const setMark = (editor, format, value) => {
+  if (value) Editor.addMark(editor, format, value);
+  else Editor.removeMark(editor, format);
+};
+
 const LIST_TYPES = ['numbered-list', 'bulleted-list'];
 
-/** Media blocks are void; block formatting must never rewrite them. */
+/**
+ * Media blocks are void; block formatting must never rewrite them. Links are
+ * inline, so without the block check a heading replaced the link itself.
+ */
 const isFormattableBlock = (editor) => (n) =>
-  !Editor.isEditor(n) && SlateElement.isElement(n) && !editor.isVoid(n);
+  !Editor.isEditor(n) && SlateElement.isElement(n) && Editor.isBlock(editor, n) && !editor.isVoid(n);
 
 // Block formatting
 export const toggleBlock = (editor, format) => {
@@ -59,13 +73,20 @@ export const isBlockActive = (editor, format) => {
   return !!match;
 };
 
-// Text alignment, stored as an `align` prop on the block.
+// Alignment, stored as an `align` prop on the block. Text without one is on the
+// left; media without one is in the middle.
 export const toggleAlign = (editor, alignment) => {
   const isActive = isAlignActive(editor, alignment);
   Transforms.setNodes(
     editor,
     { align: isActive ? undefined : alignment },
     { match: isFormattableBlock(editor) }
+  );
+  // Media also loses the exact place it was dragged to.
+  Transforms.setNodes(
+    editor,
+    { align: alignment, offset: undefined },
+    { match: (n) => isMediaNode(n) && !isFloatingMedia(n), voids: true }
   );
 };
 
@@ -74,7 +95,9 @@ export const isAlignActive = (editor, alignment) => {
     match: n =>
       !Editor.isEditor(n) &&
       SlateElement.isElement(n) &&
-      n.align === alignment,
+      (isMediaNode(n)
+        ? !isFloatingMedia(n) && n.offset == null && (n.align || 'center') === alignment
+        : n.align === alignment),
   });
 
   return !!match;

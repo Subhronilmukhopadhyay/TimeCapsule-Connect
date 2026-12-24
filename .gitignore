@@ -3,7 +3,10 @@ node_modules/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 Capsule-media-upload.json
+local/sample-login.txt
 
 # Build files
 /client/build

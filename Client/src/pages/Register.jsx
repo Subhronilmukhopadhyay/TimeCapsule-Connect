@@ -4,6 +4,8 @@ import styles from "../styles/Register.module.css";
 import InputField from "../components/Form/form";
 import { registerHandleSubmit } from "../services/registerHandleSubmit";
 import { startGoogleLogin } from "../services/googleAuth";
+import { useDispatch } from "react-redux";
+import { login as authLogin } from "../store/slices/authSlice";
 
 function Register() {
   const [name, setName] = useState("");
@@ -14,19 +16,31 @@ function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const navigate = useNavigate();
-  const [pass, setPass] = useState(true);
+  const dispatch = useDispatch();
+  const [error, setError] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
-      setPass(false);
+      setError("Passwords do not match");
       return;
     }
-    // console.log(email + " " + password);
-    registerHandleSubmit(name, username, email, phoneNo, password, confirmPassword, dateOfBirth, navigate);
+    setError("");
+    setIsSending(true);
+    const result = await registerHandleSubmit({
+      name, username, email, phoneNo, password, confirmPassword, dateOfBirth,
+    });
+    setIsSending(false);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    // Signing up also signs in.
+    dispatch(authLogin({ userData: result.user }));
+    navigate("/dashboard");
   };
-  
+
   return (
     <div className={styles.registerContainer}>
       <div className={styles.registerBox}>
@@ -76,6 +90,7 @@ function Register() {
             label="Date of Birth" 
             type="date" 
             value={dateOfBirth} 
+            max={new Date().toISOString().slice(0, 10)}
             onChange={(e) => setDateOfBirth(e.target.value)} 
           />
           <InputField 
@@ -90,8 +105,10 @@ function Register() {
             value={confirmPassword} 
             onChange={(e) => setConfirmPassword(e.target.value)} 
           />
-          {!pass && <p className={styles.error}>Passwords do not match!</p>}
-          <button type="submit" className={styles.btn}>Register</button>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button type="submit" className={styles.btn} disabled={isSending}>
+            {isSending ? "One moment..." : "Register"}
+          </button>
         </form>
 
         <p className={styles.loginPrompt}>

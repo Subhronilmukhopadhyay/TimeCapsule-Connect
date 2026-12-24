@@ -1,51 +1,47 @@
 // components/create-capsule/sidebar/FontStyle.jsx
-import React, { useState } from 'react';
+import React from 'react';
 import { useSlate } from 'slate-react';
-import { Editor } from 'slate';
+import { markValue, setMark } from '../../../../services/editor-utils';
 import styles from './FontStyle.module.css';
 
+const DEFAULT_SIZE = 16;
+
+/** Shows and changes the font of the selected text, or of what is typed next. */
 const FontStyle = () => {
   const editor = useSlate();
-  const [fontSize, setfontSize] = useState(16);
-  
-  const handleFontChange = (e) => {
-    const fontFamily = e.target.value;
-    Editor.addMark(editor, 'fontFamily', fontFamily);
-  };
-  
-  const handleSizeChange = (e) => {
-    setfontSize(e.target.value);
-    const fontSize = e.target.value + 'px';
-    Editor.addMark(editor, 'fontSize', fontSize);
-  };
+  const fontFamily = markValue(editor, 'fontFamily') ?? '';
+  const fontSize = Number.parseInt(markValue(editor, 'fontSize'), 10) || DEFAULT_SIZE;
 
   return (
     <div className={styles.toolSection}>
       <h3>Font Style</h3>
-      
-      <select 
-        className={styles.actionBtn} 
-        style={{ justifyContent: 'space-between' }}
-        onChange={handleFontChange}
+
+      <select
+        className={styles.actionBtn}
+        aria-label="Font"
+        value={fontFamily}
+        onChange={(event) => setMark(editor, 'fontFamily', event.target.value)}
       >
-        <option value="Arial, sans-serif">Default Sans</option>
+        <option value="">Default</option>
+        <option value="Arial, sans-serif">Sans</option>
         <option value="Georgia, serif">Serif</option>
         <option value="Consolas, monospace">Monospace</option>
         <option value="'Comic Sans MS', cursive">Handwriting</option>
       </select>
-      
+
       <div className={styles.sizeControl}>
-        <div className={styles.sizeLabels}>
+        <label className={styles.sizeLabels} htmlFor="font-size">
           <span>Size</span>
-          <span id="font-size-display">{fontSize}px</span>
-        </div>
-        <input 
-          type="range" 
-          min="8" 
-          max="72" 
-          defaultValue="16" 
-          className={styles.sizeRange} 
-          onChange={handleSizeChange}
+          <span>{fontSize}px</span>
+        </label>
+        <input
+          type="range"
+          id="font-size"
+          min="8"
+          max="72"
+          value={fontSize}
+          className={styles.sizeRange}
+          onChange={(event) => setMark(editor, 'fontSize', `${event.target.value}px`)}
         />
       </div>
     </div>

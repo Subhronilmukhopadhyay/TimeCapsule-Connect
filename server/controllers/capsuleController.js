@@ -1,274 +1,284 @@
 import Capsule from '../models/capsule.js';
+import LiveDoc from '../models/liveDoc.js';
+import { CLOSE } from '../live/closeCodes.js';
+import { liveSession, rooms } from '../live/index.js';
+import { cleanEntries, listActivity, recordActivity } from '../utils/activityLog.js';
+import { canEdit, isLocked, isOwner } from '../utils/capsuleAccess.js';
 import { generateTimeCapsuleId } from '../utils/idGenerator.js';
-import jwt from 'jsonwebtoken';
-import { pool } from '../config/db.js';
-import 'dotenv/config';
+import { failed, refuse } from '../utils/responses.js';
+import { findUser } from '../utils/users.js';
+
+const DEFAULT_TITLE = 'Untitled Capsule';
+
+const cleanTitle = (title) => (typeof title === 'string' ? title.trim().slice(0, 200) : '') || DEFAULT_TITLE;
+
+const lockDetails = (capsule) => ({
+  title: capsule.title,
+  unlockDate: capsule.lockDate ?? null,
+  unlockLocation: capsule.lockLocation || null,
+});
 
 /**
- * Enable/diable collaboration mode for a capsule
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
+ * Finds the capsule named in the address and checks that the signed-in person
+ * may edit it. Answers the request itself, and returns null, when they may not.
  */
-export const setCapsuleCollab = async (req, res) => {
+const findEditable = async (req, res, { ownerOnly = false } = {}) => {
+  const capsule = await Capsule.findById(req.params.id);
+
+  if (!capsule) {
+    refuse(res, 404, 'not-found', 'This capsule does not exist');
+    return null;
+  }
+
+  const owner = isOwner(capsule, req.user.id);
+  if (ownerOnly ? !owner : !owner && !capsule.isCollab) {
+    refuse(
+      res,
+      403,
+      'not-allowed',
+      ownerOnly
+        ? 'Only the person who made this capsule can do that'
+        : 'Only the person who made this capsule can change it. They can turn on live editing to let you in.'
+    );
+    return null;
+  }
+
+  if (!canEdit(capsule, req.user.id)) {
+    refuse(res, 423, 'locked', 'This capsule is locked and cannot be changed', lockDetails(capsule));
+    return null;
+  }
+
+  return capsule;
+};
+
+/** Notes something the server knows happened. A problem here never fails the request. */
+const note = async (capsuleId, userId, entry) => {
   try {
-    const { id } = req.params;
-    const { isCollab } = req.body;
-
-    const capsule = await Capsule.findById(id);
-    if (!capsule) {
-      return res.status(404).json({ error: 'Capsule not found' });
-    }
-
-    capsule.isCollab = isCollab;
-    await capsule.save();
-
-    return res.status(200).json({ message: `Collaboration ${isCollab ? 'enabled' : 'disabled'} successfully` });
+    const user = await findUser(userId);
+    await recordActivity(capsuleId, user, [{ count: 1, ...entry }]);
+    await rooms.announceActivity(capsuleId);
   } catch (error) {
-    console.error('Error updating collaboration mode:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    console.error('Could not note activity:', error);
   }
 };
 
 /**
- * getting the working capsule collab mode
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const getCapsuleCollab = async (req, res) => {
-    try {
-      const { id } = req.params;
-      const capsule = await Capsule.findById(id);
-  
-      if (!capsule) {
-        return res.status(404).json({ error: 'Capsule not found' });
-      }
-  
-      return res.status(200).json({
-        collabMode: capsule.isCollab
-      });
-    } catch (error) {
-      console.error('Error loading capsule:', error);
-      return res.status(500).json({ error: 'Internal Server Error' });
-    }
-};  
-
-/**
- * getting the working capsule
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
+ * Everything the editor needs to open a capsule.
+ * GET /create/capsule/:id
  */
 export const getCapsule = async (req, res) => {
-    try {
-      const { id } = req.params;
-      const capsule = await Capsule.findById(id);
-  
-      if (!capsule) {
-        return res.status(404).json({ error: 'Capsule not found' });
-      }
-
-    //   // Check if the capsule is locked
-    //   if (capsule.locked) {
-    //     return res.status(403).json({ error: 'This capsule is locked and cannot be opened' });
-    //   }
-  
-      return res.status(200).json({
-        id: capsule._id,
-        title: capsule.title,
-        content: capsule.content,
-        inMaking: capsule.inMaking,
-        locked: capsule.locked || false,
-        unlockDate: capsule.unlockDate || null,
-        unlockLocation: capsule.unlockLocation || null
-      });
-    } catch (error) {
-      console.error('Error loading capsule:', error);
-      return res.status(500).json({ error: 'Internal Server Error' });
-    }
-};  
-
-/**
- * Creates a new time capsule
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const createCapsule = async (req, res) => {
-    try {
-        const { title, content } = req.body;
-        // console.log('HERE'+'1'+content);
-        // console.log(content);
-        // const processedContent = await processCapsuleContent(content);
-        // console.log('process:- '+JSON.stringify(processedContent, null, 2));
-        const capsuleId = await generateTimeCapsuleId();
-        // console.log(capsuleId);
-        const newCapsule = new Capsule({
-            _id: capsuleId,
-            title: title,
-            content: content,
-            owner: req.user.id,
-        });
-        await newCapsule.save();
-        res.status(201).json({ id: capsuleId });
-    } 
-    catch(error) {
-        console.error('Error creating capsule:', error);
-        res.status(500).json({ error: 'Error creating capsule' });
-    }
-}
-
-/**
- * Updates an existing time capsule
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const updateCapsule = async (req, res) => {
-    try {
-        const { title, content } = req.body;
-
-        const existingCapsule = await Capsule.findById(req.params.id);
-        if(!existingCapsule) {
-            return res.status(404).json({ error: 'Capsule Not Found' });
-        }
-
-        // const existingMedia = extractMediaItems(existingCapsule.capsuleContent);
-        // const newMedia = extractMediaItems(content);
-        // const { hasChanges } = detectMediaChanges(existingMedia, newMedia);
-
-        // Blob URLs should already be processed on the client side,
-        // so we don't need to detect and process them here
-        const updatedCapsule = await Capsule.findByIdAndUpdate(
-            req.params.id,
-            {
-                title: title,
-                content: content,
-            },
-            { new: true }
-        );
-        res.status(200).json({ updatedCapsule });
-    } 
-    catch(error) {
-        console.error(error);
-        res.status(500).json({ error: 'Internal Server Error' });
-    }
-}
-
-/**
- * Lock the time capsule
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const lockCapsule = async (req, res) => {
-    try {
-        const { lockSettings } = req.body;
-        const lockedCapsule = await Capsule.findByIdAndUpdate(
-            req.params.id,
-            {
-                inMaking: false,
-                locked: true,
-                ...lockSettings,
-            },
-            { new: true }
-        )
-        if(!lockedCapsule) {
-            return res.status(404).json({ error: 'Capsule not found' });
-        }
-        return res.status(200).json({ success: true, capsule: lockedCapsule });
-    } catch(error) {
-        console.error(error);
-        res.status(500).json({ error: 'Internal Server Error' });
-    }
-}
-
-export const getCollaborator = async (req, res) => {
   try {
-    const userId = req.user.id; // from authenticate middleware
-    const result = await pool.query('SELECT name FROM userlogin WHERE id = $1', [userId]);
-    if (result.rows.length === 0) return res.status(404).json({ message: 'User not found' });
-    res.json({ name: result.rows[0].name });
-  } catch (err) {
-    console.error('Error fetching collaborator name:', err);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
+    let capsule = await findEditable(req, res);
+    if (!capsule) return;
 
-/**
- * Get all the capsules of the user
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const userCapsules = async (req, res) => {
-  try {
-    const { collab } = req.query;
-
-    const filter = { owner: req.user.id };
-
-    if (collab === 'true') {
-      filter.isCollab = true;
+    if (capsule.isCollab) {
+      // Live editing saves with a short delay, so make sure this is the latest version.
+      await rooms.save(capsule._id);
+      capsule = await Capsule.findById(capsule._id);
     }
 
-    const capsules = await Capsule.find(filter);
-
-    return res.status(200).json(
-      capsules.map(capsule => ({
-        id: capsule._id,
-        title: capsule.title,
-        content: capsule.content,
-        inMaking: capsule.inMaking,
-        locked: capsule.locked,
-        unlockDate: capsule.unlockDate,
-        unlockLocation: capsule.unlockLocation,
-      }))
-    );
-  } catch (error) {
-    console.error('Error fetching user capsules:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-};
-
-/**
- * Get all the capsules within 5 km radius of the user coordinates
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
-export const capsules = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
-
-    const [capsules, total] = await Promise.all([
-      Capsule.find()
-        .sort({ createdAt: -1 }) // optional: latest first
-        .skip(skip)
-        .limit(limit),
-      Capsule.countDocuments()
-    ]);
-
-    const formattedCapsules = capsules.map(capsule => ({
+    res.json({
       id: capsule._id,
       title: capsule.title,
       content: capsule.content,
-      inMaking: capsule.inMaking,
-      locked: capsule.locked,
-      unlockTime: capsule.unlockDate,    
-      location: capsule.unlockLocation    
-    }));
-
-    return res.status(200).json({
-      data: formattedCapsules,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
-      hasMore: skip + capsules.length < total,
+      revision: capsule.revision,
+      lastEdited: capsule.lastEdited,
+      isOwner: isOwner(capsule, req.user.id),
+      isCollab: capsule.isCollab,
+      liveSession: capsule.isCollab ? (await liveSession(capsule._id)).session : null,
     });
   } catch (error) {
-    console.error('Error fetching capsules:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    failed(res, error, 'loading capsule');
+  }
+};
+
+/**
+ * POST /create/capsule
+ */
+export const createCapsule = async (req, res) => {
+  try {
+    const { title, content } = req.body ?? {};
+    if (!Array.isArray(content)) return refuse(res, 400, 'invalid', 'The capsule has no content');
+
+    const capsule = await Capsule.create({
+      _id: await generateTimeCapsuleId(),
+      title: cleanTitle(title),
+      content,
+      owner: req.user.id,
+    });
+    await note(capsule._id, req.user.id, { kind: 'created' });
+    res.status(201).json({ id: capsule._id, revision: capsule.revision });
+  } catch (error) {
+    if (error.name === 'ValidationError') return refuse(res, 400, 'invalid', 'The capsule could not be read');
+    failed(res, error, 'creating capsule');
+  }
+};
+
+/**
+ * Saves a new version.
+ *
+ * `revision` says which version the changes were made to. If a newer one has
+ * been saved in the meantime, from another tab or device, nothing is
+ * overwritten and the browser asks what to do.
+ *
+ * PATCH /create/capsule/:id
+ */
+export const updateCapsule = async (req, res) => {
+  try {
+    const { title, content, revision } = req.body ?? {};
+    if (content !== undefined && !Array.isArray(content)) {
+      return refuse(res, 400, 'invalid', 'The capsule has no content');
+    }
+
+    const capsule = await findEditable(req, res);
+    if (!capsule) return;
+
+    if (capsule.isCollab) {
+      return refuse(res, 409, 'live', 'This capsule is now being edited live. Open it again to join.');
+    }
+
+    // Capsules saved before revisions existed have none, which counts as 0.
+    const sameVersion = Number.isInteger(revision) ? { revision: revision === 0 ? { $in: [0, null] } : revision } : {};
+    const saved = await Capsule.findOneAndUpdate(
+      { _id: capsule._id, ...sameVersion },
+      {
+        $set: {
+          ...(title !== undefined ? { title: cleanTitle(title) } : {}),
+          ...(content !== undefined ? { content } : {}),
+          lastEdited: new Date(),
+        },
+        $inc: { revision: 1 },
+      },
+      { new: true }
+    );
+    if (!saved) {
+      return refuse(res, 409, 'conflict', 'This capsule was changed in another tab or on another device.');
+    }
+
+    res.json({ id: saved._id, revision: saved.revision, lastEdited: saved.lastEdited });
+  } catch (error) {
+    if (error.name === 'CastError' || error.name === 'ValidationError') {
+      return refuse(res, 400, 'invalid', 'The capsule could not be read');
+    }
+    failed(res, error, 'saving capsule');
+  }
+};
+
+/**
+ * Turns live editing on or off. Only the owner can.
+ * POST /create/capsule/capsules/:id/collab
+ */
+export const setCapsuleCollab = async (req, res) => {
+  try {
+    const { isCollab } = req.body ?? {};
+    if (typeof isCollab !== 'boolean') return refuse(res, 400, 'invalid', 'Say whether live editing is on or off');
+
+    const capsule = await findEditable(req, res, { ownerOnly: true });
+    if (!capsule) return;
+
+    if (capsule.isCollab !== isCollab) {
+      if (!isCollab) await rooms.close(capsule._id, CLOSE.ended, 'live editing was turned off');
+      // Every live session starts from the saved capsule, never from an older shared document.
+      await LiveDoc.deleteOne({ _id: capsule._id });
+      await Capsule.updateOne({ _id: capsule._id }, { $set: { isCollab } });
+      await note(capsule._id, req.user.id, { kind: isCollab ? 'live-on' : 'live-off' });
+    }
+
+    res.json({
+      isCollab,
+      liveSession: isCollab ? (await liveSession(capsule._id)).session : null,
+    });
+  } catch (error) {
+    failed(res, error, 'changing live editing');
+  }
+};
+
+/**
+ * Locks a capsule until a date and, if given, to a place. Only the owner can.
+ * PATCH /create/capsule/:id/lock
+ */
+export const lockCapsule = async (req, res) => {
+  try {
+    // Only these three are read. The browser cannot change anything else about
+    // the capsule here, such as who owns it or when it was made.
+    const { lockDate, lockLocation, coordinates } = req.body?.lockSettings ?? {};
+
+    const opensAt = new Date(lockDate);
+    if (!lockDate || Number.isNaN(opensAt.getTime())) {
+      return refuse(res, 400, 'invalid', 'Choose the day the capsule should open');
+    }
+    if (opensAt.getTime() <= Date.now()) {
+      return refuse(res, 400, 'invalid', 'The opening day has to be in the future');
+    }
+
+    const capsule = await findEditable(req, res, { ownerOnly: true });
+    if (!capsule) return;
+
+    if (capsule.isCollab) {
+      await rooms.close(capsule._id, CLOSE.locked, 'the capsule was locked');
+      await LiveDoc.deleteOne({ _id: capsule._id });
+    }
+
+    const [lng, lat] = coordinates?.coordinates ?? [];
+    const hasPlace = Number.isFinite(lng) && Number.isFinite(lat);
+    const locked = await Capsule.findByIdAndUpdate(
+      capsule._id,
+      {
+        $set: {
+          inMaking: false,
+          locked: true,
+          isCollab: false,
+          lockDate: opensAt,
+          lockLocation: typeof lockLocation === 'string' ? lockLocation.trim().slice(0, 300) : '',
+          openedBy: [],
+          ...(hasPlace ? { coordinates: { type: 'Point', coordinates: [lng, lat] } } : {}),
+        },
+        ...(hasPlace ? {} : { $unset: { coordinates: 1 } }),
+      },
+      { new: true, runValidators: true }
+    );
+    await note(capsule._id, req.user.id, { kind: 'locked', detail: opensAt.toISOString() });
+
+    res.json({ success: true, id: locked._id, ...lockDetails(locked) });
+  } catch (error) {
+    if (error.name === 'ValidationError') return refuse(res, 400, 'invalid', 'That place is not valid');
+    failed(res, error, 'locking capsule');
+  }
+};
+
+/**
+ * Who did what, newest first. The owner can read it even while the capsule is locked.
+ * GET /create/capsule/:id/activity
+ */
+export const getActivity = async (req, res) => {
+  try {
+    const capsule = await Capsule.findById(req.params.id).select('owner isCollab locked lockDate').lean();
+    if (!capsule) return refuse(res, 404, 'not-found', 'This capsule does not exist');
+    if (!isOwner(capsule, req.user.id) && !canEdit(capsule, req.user.id)) {
+      return refuse(res, 403, 'not-allowed', 'You cannot see the activity of this capsule');
+    }
+    res.json(await listActivity(req.params.id));
+  } catch (error) {
+    failed(res, error, 'loading activity');
+  }
+};
+
+/**
+ * Notes what the signed-in person just did in the editor.
+ * POST /create/capsule/:id/activity
+ */
+export const addActivity = async (req, res) => {
+  try {
+    const capsule = await findEditable(req, res);
+    if (!capsule) return;
+
+    const entries = cleanEntries(req.body?.entries);
+    if (entries.length > 0) {
+      await recordActivity(capsule._id, await findUser(req.user.id), entries);
+      await rooms.announceActivity(capsule._id);
+    }
+    res.json(await listActivity(capsule._id));
+  } catch (error) {
+    failed(res, error, 'saving activity');
   }
 };

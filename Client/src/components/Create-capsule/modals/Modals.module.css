@@ -25,7 +25,7 @@
 }
 
 .previewModal .modalContent {
-  width: 800px;
+  width: 920px;
   max-width: 95%;
   max-height: 90vh;
 }
@@ -58,23 +58,9 @@
 }
 
 .previewContent {
-  border: 1px solid #f0f0f0;
-  padding: 25px;
+  padding: 16px;
   border-radius: 10px;
-  background-color: #fafafa;
-  margin: 20px 0;
-}
-
-.previewDocument h1 {
-  font-size: 28px;
-  font-weight: bold;
-  margin-bottom: 20px;
-}
-
-.previewDocument p {
-  font-size: 16px;
-  line-height: 1.6;
-  color: #444;
+  background-color: #f1f3f8;
 }
 
 .modalFooter {
@@ -112,46 +98,6 @@
   font-weight: 600;
   color: #333;
   margin-bottom: 10px;
-}
-
-.lockTypeSelector {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.lockTypeBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
-  padding: 15px 20px;
-  width: 150px;
-  background-color: #f9f9f9;
-  color: #444;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-}
-
-.lockTypeBtn svg {
-  stroke: #4a6ef5;
-}
-
-.lockTypeBtn:hover {
-  border-color: #4a6ef5;
-  background-color: #f0f4ff;
-}
-
-.lockTypeBtn.active {
-  border-color: #4a6ef5;
-  background-color: #eaf0ff;
-  color: #1c3fdb;
-  font-weight: 600;
 }
 
 .dateSelector,
@@ -269,7 +215,36 @@
   background-color: #e0e0e0;
 }
 
-/* Positioning context so free-positioned media lands correctly in the preview. */
-.previewDocument {
-  position: relative;
+.errorMessage {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #fdeeec;
+  color: #8c2a21;
+  font-size: 14px;
+}
+
+.lockIntro,
+.dateHint {
+  font-size: 14px;
+  color: #4b5163;
+}
+
+.placeToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: #333;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .modalContent {
+    padding: 16px;
+  }
+
+  .previewContent {
+    padding: 0;
+  }
 }

@@ -55,7 +55,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  gap: 8px;
+  margin-bottom: 0.75rem;
 }
 
 .backButton {
@@ -90,15 +91,18 @@
 
 .headerActions {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 8px;
 }
 
 .actionButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  gap: 5px;
+  min-width: 40px;
   height: 40px;
+  padding: 0 10px;
   background: rgba(255, 255, 255, 0.8);
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 8px;
@@ -145,10 +149,11 @@
 }
 
 .capsuleTitle {
-  font-size: 2.5rem;
+  font-size: 1.9rem;
   font-weight: 700;
   color: #1e293b;
-  margin: 0 0 1rem 0;
+  margin: 0 0 0.5rem 0;
+  overflow-wrap: anywhere;
   line-height: 1.2;
 }
 
@@ -174,331 +179,40 @@
   color: #94a3b8;
 }
 
-.readingIndicator {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: rgba(102, 126, 234, 0.1);
-  color: #667eea;
-  border-radius: 20px;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.darkMode .readingIndicator {
-  background: rgba(79, 70, 229, 0.2);
-  color: #818cf8;
-}
-
-/* Content area */
-.viewContent {
-  padding: 3rem 2rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.contentContainer {
-  /* Positioning context for free-positioned media. */
-  position: relative;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
-  padding: 3rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.darkMode .contentContainer {
-  background: rgba(71, 85, 105, 0.3);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-}
-
-.readOnlyEditor {
-  font-size: 1.125rem;
-  line-height: 1.8;
-  color: #334155;
-  outline: none;
-  min-height: 400px;
-}
-
-.readOnlyEditor p {
-  margin-bottom: 1.5rem;
-}
-
-.readOnlyEditor h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-  color: #1e293b;
-}
-
-.readOnlyEditor h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: 0.75rem;
-  color: #1e293b;
-}
-
-.readOnlyEditor h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: #1e293b;
-}
-
-.readOnlyEditor ul, .readOnlyEditor ol {
-  padding-left: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.readOnlyEditor li {
-  margin-bottom: 0.5rem;
-}
-
-.readOnlyEditor blockquote {
-  border-left: 4px solid #667eea;
-  padding-left: 1rem;
-  margin: 1.5rem 0;
-  font-style: italic;
-  color: #64748b;
-}
-
-.readOnlyEditor code {
-  background: rgba(100, 116, 139, 0.1);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+.likes {
   font-size: 0.875rem;
 }
 
-.darkMode .readOnlyEditor {
-  color: #e2e8f0;
+.actionButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.darkMode .readOnlyEditor h1,
-.darkMode .readOnlyEditor h2,
-.darkMode .readOnlyEditor h3 {
-  color: #f8fafc;
+.editLink {
+  color: #4f5fd0;
+  font-size: 0.9rem;
+  text-decoration: underline;
 }
 
-.darkMode .readOnlyEditor blockquote {
-  border-color: #4f46e5;
-  color: #94a3b8;
+.darkMode .editLink {
+  color: #a5b0ff;
 }
 
-.darkMode .readOnlyEditor code {
-  background: rgba(148, 163, 184, 0.1);
-}
-
-/* Loading state */
-.loadingContainer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-}
-
-.loadingSpinner {
-  text-align: center;
-  color: #667eea;
-}
-
-.loadingSpinner svg {
-  animation: spin 2s linear infinite;
-  margin-bottom: 1rem;
-}
-
-.loadingSpinner p {
-  font-size: 1.125rem;
-  font-weight: 500;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Error state */
-.errorContainer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-}
-
-.errorContent {
-  text-align: center;
-  max-width: 400px;
-  padding: 2rem;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-}
-
-.errorContent h2 {
-  color: #ef4444;
-  margin-bottom: 1rem;
-  font-size: 1.5rem;
-}
-
-.errorContent p {
-  color: #64748b;
-  margin-bottom: 2rem;
-}
-
-/* Responsive design */
-@media (max-width: 768px) {
-  .viewHeader {
-    padding: 1rem;
-  }
-  
-  .headerTop {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: stretch;
-  }
-  
-  .headerActions {
-    justify-content: center;
-  }
-  
-  .headerContent {
-    flex-direction: column;
-    gap: 1rem;
-  }
-  
-  .capsuleTitle {
-    font-size: 2rem;
-  }
-  
-  .capsuleMeta {
-    gap: 1rem;
-  }
-  
-  .viewContent {
-    padding: 2rem 1rem;
-  }
-  
-  .contentContainer {
-    padding: 2rem;
-  }
-  
-  .readOnlyEditor {
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .capsuleTitle {
-    font-size: 1.5rem;
-  }
-  
-  .contentContainer {
-    padding: 1.5rem;
-  }
-  
-  .headerActions {
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  
-  .actionButton {
-    width: 36px;
-    height: 36px;
-  }
-}
-
-/* Print styles */
-@media print {
-  .viewHeader {
-    position: static;
-    background: white;
-    border-bottom: 1px solid #ccc;
-  }
-  
-  .headerActions {
-    display: none;
-  }
-  
-  .progressContainer {
-    display: none;
-  }
-  
-  .viewContent {
-    padding: 0;
-  }
-  
-  .contentContainer {
-    background: white;
-    box-shadow: none;
-    border: none;
-  }
-}
-
-/* Add these to your View-Capsule.module.css */
-.imageContainer, .videoContainer, .audioContainer, .fileContainer {
-  margin: 16px 0;
-  text-align: center;
-}
-
-.mediaLoading, .mediaError {
-  padding: 20px;
-  text-align: center;
-  color: #666;
-  font-style: italic;
-}
-
-.mediaError {
-  color: #dc3545;
-}
-
-.readOnlyEditor {
-  min-height: 400px;
-  padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.6;
-}
-
-.progressContainer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgba(0, 0, 0, 0.1);
-  z-index: 1000;
-}
-
-.progressBar {
-  height: 100%;
-  background: #007bff;
-  transition: width 0.3s ease;
-}
-
-/* Add these styles to your View-Capsule.module.css */
-
-/* Zoom Controls */
+/* Zoom controls */
 .zoomControls {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 12px;
   padding: 0 12px;
   border-left: 1px solid #e0e0e0;
   border-right: 1px solid #e0e0e0;
 }
 
 .zoomLevel {
-  font-size: 14px;
-  font-weight: 500;
-  color: #555;
-  min-width: 50px;
+  min-width: 46px;
   text-align: center;
-  user-select: none;
+  font-size: 14px;
+  color: #555;
 }
 
 .darkMode .zoomLevel {
@@ -509,168 +223,102 @@
   border-color: #444;
 }
 
-/* Action button disabled state */
-.actionButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.actionButton:disabled:hover {
-  background-color: transparent;
-}
-
-/* Content container adjustments for zoom */
-.viewContent {
-  overflow: auto;
-  min-height: calc(100vh - 120px);
-  padding: 20px 0;
-}
-
-.contentContainer {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 0 20px;
-  will-change: transform;
-}
-
-/* Ensure proper spacing when zoomed */
-.contentContainer img,
-.contentContainer video,
-.contentContainer audio {
-  max-width: 100%;
-  height: auto;
-}
-
-/* Print styles that respect zoom */
-@media print {
-  .viewContent {
-    overflow: visible;
-    transform: scale(var(--zoom-level, 1)) !important;
-  }
-  
-  .headerActions {
-    display: none;
-  }
-  
-  .progressContainer {
-    display: none;
-  }
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .zoomControls {
-    display: none; /* Hide zoom controls on mobile for space */
-  }
-  
-  .headerActions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-}
-
-/* Smooth scrolling when zoomed */
-html {
-  scroll-behavior: smooth;
-}
-
-/* Ensure content doesn't overflow horizontally when zoomed */
+/* Content area */
 .viewContent {
   overflow-x: auto;
+  padding: 24px 0;
 }
 
-/* Header layout adjustments */
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
+.zoomedPage {
+  margin: 0 auto;
 }
 
-/* Tooltip styles for zoom buttons */
-.actionButton[title] {
-  position: relative;
+.darkPage {
+  background-color: #1f2536;
+  color: #e2e8f0;
 }
 
-.actionButton[title]:hover::after {
-  content: attr(title);
-  position: absolute;
-  bottom: -30px;
+.darkPage a {
+  color: #a5b0ff;
+}
+
+.notice {
+  position: fixed;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-  z-index: 1000;
-  pointer-events: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background-color: #1f2430;
+  color: #fff;
+  font-size: 14px;
+  z-index: 200;
 }
 
-/* Zoom level indicator styling */
-.zoomLevel {
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-family: monospace;
+.loadingContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: #667eea;
 }
 
-.darkMode .zoomLevel {
-  background: rgba(255, 255, 255, 0.1);
-}
+@media (max-width: 768px) {
+  .viewHeader {
+    position: static;
+    padding: 1rem;
+  }
 
-/* Content scaling improvements */
-.contentContainer {
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+  .headerTop {
+    flex-wrap: wrap;
+  }
 
-/* Ensure media elements scale properly */
-.imageContainer,
-.videoContainer,
-.audioContainer {
-  transition: transform 0.3s ease;
-}
+  .headerActions {
+    flex-wrap: wrap;
+  }
 
-/* Prevent layout shifts during zoom */
-.readOnlyEditor {
-  transform-origin: top center;
-}
-
-/* Loading and error states during zoom */
-.loadingContainer,
-.errorContainer {
-  transform: scale(var(--zoom-level, 1));
-  transform-origin: center;
-}
-
-/* Accessibility improvements */
-.actionButton:focus {
-  outline: 2px solid #007bff;
-  outline-offset: 2px;
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: high) {
   .zoomControls {
-    border-color: #000;
+    display: none; /* fingers can zoom the page itself */
   }
-  
-  .darkMode .zoomControls {
-    border-color: #fff;
+
+  .capsuleTitle {
+    font-size: 1.5rem;
+  }
+
+  .viewContent {
+    padding: 0;
   }
 }
 
-.zoomScrollContainer {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  position: relative;
-}
-/* Caption shown under media, matching how it was composed in the editor. */
-.mediaCaption {
-  margin-top: 6px;
-  font-size: 13px;
-  color: #6b7280;
-  font-style: italic;
+@media print {
+  .viewCapsulePage {
+    background: white;
+  }
+
+  .viewHeader {
+    position: static;
+    border-bottom: 1px solid #ccc;
+  }
+
+  .headerTop,
+  .progressContainer,
+  .editLink,
+  .notice {
+    display: none;
+  }
+
+  .viewContent {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .zoomedPage {
+    zoom: 1 !important;
+  }
+
+  .zoomedPage > * {
+    box-shadow: none;
+  }
 }

@@ -1,21 +1,26 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
 import csrf from 'csurf';
 import cookieParser from 'cookie-parser';
+import { allowedOrigins } from '../config/origins.js';
 import authenticate from '../controllers/authController.js';
-import { pool } from '../config/db.js';
+import { failed } from '../utils/responses.js';
+import { findUserById, publicUser } from './authMiddleware.js';
+import { generalLimiter } from './limits.js';
+
+/** MongoDB cannot store more than 16 MB in one capsule. Media is uploaded separately. */
+const MAX_BODY = '15mb';
 
 const securityMiddleware = (app) => {
   const isProduction = process.env.NODE_ENV === 'production';
 
+  // Hosting services put a proxy in front, which passes on who is really asking.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? (isProduction ? 1 : 0)));
+
   app.use(helmet());
 
-  app.use(cors({
-    origin: isProduction ? 'https://timecapsule-connect-1.onrender.com' : 'http://localhost:5173',
-    credentials: true
-  }));
+  app.use(cors({ origin: allowedOrigins(), credentials: true }));
 
   // Must come before csrf
   app.use(cookieParser());
@@ -31,23 +36,16 @@ const securityMiddleware = (app) => {
 
   app.use(csrfProtection);
 
-  app.use(express.json({ limit: '400mb' }));
-  app.use(express.urlencoded({ limit: '400mb', extended: true }));
+  app.use(express.json({ limit: MAX_BODY }));
+  app.use(express.urlencoded({ limit: MAX_BODY, extended: true }));
 
   // This endpoint creates the READABLE token for your client-side script
   app.get('/csrf-token', (req, res) => {
     const csrfToken = req.csrfToken();
-    res.status(200).json({ csrfToken }); 
+    res.status(200).json({ csrfToken });
   });
 
-
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    message: 'Too many requests from this IP, please try again later.',
-  });
-
-  app.use(limiter);
+  app.use(generalLimiter);
 
   /**
    * Returns the signed-in user's profile.
@@ -60,20 +58,12 @@ const securityMiddleware = (app) => {
    */
   app.get('/me', authenticate, async (req, res) => {
     try {
-      const { rows } = await pool.query(
-        'SELECT id, name, username, email, avatar_url FROM userlogin WHERE id = $1',
-        [req.user.id]
-      );
-
-      if (rows.length === 0) {
-        // The token is valid but the account no longer exists.
-        return res.status(401).json({ error: 'Account no longer exists' });
-      }
-
-      res.status(200).json(rows[0]);
+      const user = await findUserById(req.user.id);
+      // The token is valid but the account no longer exists.
+      if (!user) return res.status(401).json({ error: 'Account no longer exists' });
+      res.status(200).json(publicUser(user));
     } catch (error) {
-      console.error('Error loading current user:', error);
-      res.status(500).json({ error: 'Internal Server Error' });
+      failed(res, error, 'loading current user');
     }
   });
 };

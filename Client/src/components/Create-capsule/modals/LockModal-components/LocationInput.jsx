@@ -12,23 +12,14 @@ import styles from '../Modals.module.css';
  * keeps it in sync when the user picks a spot by clicking the map or by using
  * their current location.
  */
-const LocationInput = ({
-  isLoaded,
-  lockLocation,
-  setLockLocation,
-  // Aliased locally: a `use*` name here trips the rules-of-hooks lint, and this
-  // is an ordinary callback prop rather than a React hook.
-  useCurrentLocation: requestCurrentLocation,
-  onPlaceSelected,
-}) => {
+const LocationInput = ({ isLoaded, isUnavailable, address: selected, onUseCurrentLocation, onPlaceSelected }) => {
   const containerRef = useRef(null);
-  const elementRef = useRef(null);
 
-  // Keep the latest callbacks in refs so the element is only ever built once.
+  // Keep the latest callback in a ref so the element is only ever built once.
   const onPlaceSelectedRef = useRef(onPlaceSelected);
-  const setLockLocationRef = useRef(setLockLocation);
-  onPlaceSelectedRef.current = onPlaceSelected;
-  setLockLocationRef.current = setLockLocation;
+  useEffect(() => {
+    onPlaceSelectedRef.current = onPlaceSelected;
+  }, [onPlaceSelected]);
 
   const [initError, setInitError] = useState('');
   const [locating, setLocating] = useState(false);
@@ -77,7 +68,6 @@ const LocationInput = ({
               place.displayName ||
               `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 
-            setLockLocationRef.current(address);
             onPlaceSelectedRef.current({ address, lat, lng });
           } catch (err) {
             console.error('Error resolving selected place:', err);
@@ -90,7 +80,6 @@ const LocationInput = ({
         element.addEventListener('gmp-placeselect', handleSelect);
 
         containerRef.current.appendChild(element);
-        elementRef.current = element;
         setInitError('');
       } catch (err) {
         console.error('Error initializing place autocomplete:', err);
@@ -109,14 +98,13 @@ const LocationInput = ({
         }
         element.remove();
       }
-      elementRef.current = null;
     };
   }, [isLoaded]);
 
   const handleUseCurrentLocation = async () => {
     setLocating(true);
     try {
-      await requestCurrentLocation();
+      await onUseCurrentLocation();
     } finally {
       setLocating(false);
     }
@@ -126,26 +114,28 @@ const LocationInput = ({
     <div className={styles.locationSelector}>
       <h4>Set Unlock Location</h4>
 
-      <div className={styles.locationInputWrapper}>
-        {isLoaded ? (
-          <div ref={containerRef} className={styles.autocompleteHost} />
-        ) : (
-          <input
-            type="text"
-            className={styles.locationInput}
-            placeholder="Loading place search..."
-            disabled
-            readOnly
-          />
-        )}
-      </div>
+      {!isUnavailable && (
+        <div>
+          {isLoaded ? (
+            <div ref={containerRef} className={styles.autocompleteHost} />
+          ) : (
+            <input
+              type="text"
+              className={styles.locationInput}
+              placeholder="Loading place search..."
+              disabled
+              readOnly
+            />
+          )}
+        </div>
+      )}
 
       {initError && <p className={styles.locationHint}>{initError}</p>}
 
       <div className={styles.selectedLocation}>
         <span className={styles.selectedLocationLabel}>Selected</span>
         <span className={styles.selectedLocationValue}>
-          {lockLocation || 'No location set yet'}
+          {selected || 'No place chosen yet'}
         </span>
       </div>
 

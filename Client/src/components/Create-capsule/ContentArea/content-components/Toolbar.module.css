@@ -56,3 +56,11 @@
   background-color: #ddd;
   margin: 0 4px;
 }
+
+/* One row that scrolls sideways, so the page keeps its room on a phone. */
+@media (max-width: 760px) {
+  .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { legacyEmail } from './emails.js';
 
 /**
  * Resolves a Google profile to a local user id, given an open pg client.
@@ -43,10 +44,11 @@ export const resolveGoogleUser = async (client, { googleId, email, displayName, 
 
   // 2. Same email registered with a password: merge by linking. Nothing the
   //    user already set is overwritten — only the missing Google fields fill in.
-  const existing = await client.query(
-    'SELECT id, google_id FROM userlogin WHERE LOWER(email) = $1 FOR UPDATE',
-    [normalisedEmail]
-  );
+  const findByEmail = (address) =>
+    client.query('SELECT id, google_id FROM userlogin WHERE LOWER(email) = $1 FOR UPDATE', [address]);
+
+  let existing = await findByEmail(normalisedEmail);
+  if (existing.rows.length === 0) existing = await findByEmail(legacyEmail(normalisedEmail));
 
   if (existing.rows.length > 0) {
     const row = existing.rows[0];

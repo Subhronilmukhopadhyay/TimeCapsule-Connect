@@ -17,7 +17,7 @@ const hydrateAuthState = (user) => {
 
   const current = store.getState().auth.userData;
   // Avoid a pointless dispatch (and localStorage write) on every navigation.
-  if (current?.id === user.id && current?.username === user.username) return;
+  if (current && Object.keys(user).every((key) => current[key] === user[key])) return;
 
   store.dispatch(authLogin({ userData: user }));
 };
@@ -29,8 +29,10 @@ export function authenticatedLoader(loader) {
       hydrateAuthState(data);
       return loader ? loader(args) : null;
     } catch (err) {
-      console.error('Auth check failed:', err);
-      throw redirect('/login');
+      // Only a missing sign-in leads to the login page. When the server is busy
+      // or out of reach, the error page offers to try again.
+      if (err.response?.status === 401) throw redirect('/login');
+      throw err;
     }
   };
 }

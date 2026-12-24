@@ -1,60 +1,56 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { useSlate } from 'slate-react';
-import { Editor } from 'slate';
+import { markValue, setMark } from '../../../../services/editor-utils';
 import styles from './Colors.module.css';
 
-const ColorButton = ({ color, selected, onClick }) => (
-  <button
-    className={`${styles.colorBtn} ${selected ? styles.selected : ''}`}
-    style={{ backgroundColor: color }}
-    onClick={onClick}
-  />
-);
+export const TEXT_COLORS = [
+  { value: '#ff0000', name: 'Red' },
+  { value: '#0000ff', name: 'Blue' },
+  { value: '#00cc00', name: 'Green' },
+  { value: '#ff9900', name: 'Orange' },
+];
+const BACKGROUND_COLORS = [
+  { value: '#ffc9c9', name: 'Red' },
+  { value: '#c5cdff', name: 'Blue' },
+  { value: '#c3f0c3', name: 'Green' },
+  { value: '#ffe9a8', name: 'Yellow' },
+];
 
 // Convert HEX to RGBA
 const hexToRgba = (hex, alpha) => {
   const bigint = parseInt(hex.replace('#', ''), 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  return `rgba(${(bigint >> 16) & 255}, ${(bigint >> 8) & 255}, ${bigint & 255}, ${alpha})`;
 };
+
+const sameColor = (stored, hex) => Boolean(stored) && stored.startsWith(hexToRgba(hex, '').slice(0, -1));
+
+const ColorButton = ({ color, name, selected, onPick }) => (
+  <button
+    type="button"
+    className={`${styles.colorBtn} ${selected ? styles.selected : ''} ${color ? '' : styles.resetBtn}`}
+    style={color ? { backgroundColor: color } : undefined}
+    title={name}
+    aria-label={name}
+    aria-pressed={selected}
+    // On mouse down, so the text stays selected and typing continues in this colour.
+    onMouseDown={(event) => {
+      event.preventDefault();
+      onPick();
+    }}
+  />
+);
 
 const Colors = () => {
   const editor = useSlate();
+  const [opacity, setOpacity] = useState(100);
+  const textColor = markValue(editor, 'color');
+  const background = markValue(editor, 'backgroundColor');
 
-  const [activeHighlight, setActiveHighlight] = useState(null); // { type, color }
-  const [bgOpacity, setBgOpacity] = useState(0); // 0 to 100%
-  const [selectedBgColor, setSelectedBgColor] = useState(null);
-  const timeoutRef = useRef(null);
-
-  const textColors = ['#000000', '#ff0000', '#0000ff', '#00cc00', '#ff9900'];
-  const bgColors = ['#ffffff', '#ffeeee', '#eeeeff', '#eeffee', '#fff9ee'];
-
-  const applyTextColor = (color) => {
-    Editor.addMark(editor, 'color', color);
-    setActiveHighlight({ type: 'text', color });
-    clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setActiveHighlight(null), 500);
+  const changeOpacity = (percent) => {
+    setOpacity(percent);
+    const current = BACKGROUND_COLORS.find(({ value }) => sameColor(background, value));
+    if (current) setMark(editor, 'backgroundColor', hexToRgba(current.value, percent / 100));
   };
-
-  const applyBgColor = (color) => {
-    setSelectedBgColor(color);
-    setActiveHighlight({ type: 'background', color });
-    clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setActiveHighlight(null), 500);
-  };
-
-  useEffect(() => {
-    if (selectedBgColor) {
-      const rgba = hexToRgba(selectedBgColor, bgOpacity / 100);
-      Editor.addMark(editor, 'backgroundColor', rgba);
-    }
-  }, [selectedBgColor, bgOpacity, editor]);
-
-  useEffect(() => {
-    return () => clearTimeout(timeoutRef.current);
-  }, []);
 
   return (
     <div className={styles.toolSection}>
@@ -63,12 +59,14 @@ const Colors = () => {
       <div className={styles.colorRow}>
         <span>Text</span>
         <div className={styles.colorOptions}>
-          {textColors.map((color, index) => (
+          <ColorButton name="Default text color" selected={!textColor} onPick={() => setMark(editor, 'color', null)} />
+          {TEXT_COLORS.map(({ value, name }) => (
             <ColorButton
-              key={`text-${index}`}
-              color={color}
-              selected={activeHighlight?.type === 'text' && activeHighlight.color === color}
-              onClick={() => applyTextColor(color)}
+              key={value}
+              color={value}
+              name={`${name} text`}
+              selected={textColor === value}
+              onPick={() => setMark(editor, 'color', value)}
             />
           ))}
         </div>
@@ -77,26 +75,28 @@ const Colors = () => {
       <div className={styles.colorRow}>
         <span>Background</span>
         <div className={styles.colorOptions}>
-          {bgColors.map((color, index) => (
+          <ColorButton name="No background" selected={!background} onPick={() => setMark(editor, 'backgroundColor', null)} />
+          {BACKGROUND_COLORS.map(({ value, name }) => (
             <ColorButton
-              key={`bg-${index}`}
-              color={color}
-              selected={activeHighlight?.type === 'background' && activeHighlight.color === color}
-              onClick={() => applyBgColor(color)}
+              key={value}
+              color={value}
+              name={`${name} background`}
+              selected={sameColor(background, value)}
+              onPick={() => setMark(editor, 'backgroundColor', hexToRgba(value, opacity / 100))}
             />
           ))}
         </div>
       </div>
 
       <div className={styles.sliderSection}>
-        <label htmlFor="bgOpacity">BG Opacity: {bgOpacity}%</label>
+        <label htmlFor="bgOpacity">Background strength: {opacity}%</label>
         <input
           type="range"
           id="bgOpacity"
-          min="0"
+          min="10"
           max="100"
-          value={bgOpacity}
-          onChange={(e) => setBgOpacity(parseInt(e.target.value))}
+          value={opacity}
+          onChange={(event) => changeOpacity(Number(event.target.value))}
           className={styles.slider}
         />
       </div>

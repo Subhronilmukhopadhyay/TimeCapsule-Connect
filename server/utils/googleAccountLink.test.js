@@ -135,6 +135,17 @@ test('MERGE is case-insensitive on email', async () => {
   assert.equal(client.rows.length, 1);
 });
 
+test('MERGE finds an account whose Gmail address was stored without its dots', async () => {
+  const client = makeClient([
+    { id: 8, username: 'ada', email: 'adalove@gmail.com', password: 'hash', google_id: null, avatar_url: null },
+  ]);
+
+  const result = await resolveGoogleUser(client, { ...PROFILE, email: 'ada.love@gmail.com' });
+
+  assert.equal(result.outcome, 'merged');
+  assert.equal(result.id, 8);
+});
+
 test('a already-linked account signs straight in', async () => {
   const existing = {
     id: 9,

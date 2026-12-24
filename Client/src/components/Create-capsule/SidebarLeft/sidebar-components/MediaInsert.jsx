@@ -1,10 +1,7 @@
 import React, { useRef } from 'react';
 import { useSlate } from 'slate-react';
-import { insertMedia } from '../../../../services/withMedia';
+import { insertFiles } from '../../../../services/uploads';
 import styles from './MediaInsert.module.css';
-
-/** Matches the ceiling enforced by the chunked upload service. */
-const MAX_UPLOAD_BYTES = 2000 * 1024 * 1024;
 
 const MediaButton = ({ icon, label, type }) => {
   const editor = useSlate();
@@ -16,24 +13,7 @@ const MediaButton = ({ icon, label, type }) => {
   };
 
   const handleFileChange = (event) => {
-    const files = Array.from(event.target.files || []);
-
-    files.forEach((file) => {
-      if (file.size > MAX_UPLOAD_BYTES) {
-        window.alert(`"${file.name}" is larger than the 2GB upload limit.`);
-        return;
-      }
-
-      // The blob URL is a local preview; processContentBeforeSave swaps it for
-      // the uploaded URL when the capsule is saved.
-      insertMedia(editor, {
-        type,
-        url: URL.createObjectURL(file),
-        name: file.name,
-        mime: file.type,
-        size: file.size,
-      });
-    });
+    insertFiles(editor, event.target.files || [], type);
 
     // Reset so picking the same file twice still fires a change event.
     event.target.value = null;

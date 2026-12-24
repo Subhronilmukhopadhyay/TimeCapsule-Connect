@@ -67,6 +67,13 @@ export const withMedia = (editor) => {
 
       if (block) {
         const [node, path] = block;
+
+        // The media itself is selected: remove that one, not the one before it.
+        if (isMediaNode(node)) {
+          Transforms.removeNodes(editor, { at: path });
+          return;
+        }
+
         const isEmpty = Node.string(node).length === 0;
 
         if (isEmpty && path[path.length - 1] > 0) {
@@ -110,9 +117,20 @@ export const withMedia = (editor) => {
       }
     }
 
+    // Media stands on its own in the page. Added inside a list or a quote, it
+    // moves out and splits that block in two.
+    if (isMediaNode(node) && path.length > 1) {
+      Transforms.liftNodes(editor, { at: path });
+      return;
+    }
+
     // Lists may only contain list items.
     if (SlateElement.isElement(node) && LIST_TYPES.includes(node.type)) {
       for (const [child, childPath] of Node.children(editor, path)) {
+        if (isMediaNode(child)) {
+          Transforms.liftNodes(editor, { at: childPath });
+          return;
+        }
         if (SlateElement.isElement(child) && child.type !== 'list-item') {
           Transforms.setNodes(editor, { type: 'list-item' }, { at: childPath });
           return;
@@ -201,85 +219,6 @@ export const isLinkActive = (editor) => {
     match: (n) => SlateElement.isElement(n) && n.type === 'link',
   });
   return !!link;
-};
-
-/**
- * Resolves a media node's stored width to CSS.
- *
- * Capsules saved before v1.2.0 stored width as raw CSS — either the string
- * 'auto' or a pixel number produced by the old resize handles. Current nodes
- * store a percentage of the writing column. Both have to keep rendering, since
- * a capsule may have been sealed years ago and cannot be migrated in place.
- *
- * A bare number of 100 or less is read as a percentage; anything larger could
- * only ever have been pixels.
- *
- * @returns {{width: string, isSized: boolean}}
- */
-export const resolveMediaWidth = (width) => {
-  if (width == null || width === 'auto' || width === '') {
-    return { width: 'fit-content', isSized: false };
-  }
-
-  if (typeof width === 'number') {
-    return width <= 100
-      ? { width: `${width}%`, isSized: true }
-      : { width: `${width}px`, isSized: true };
-  }
-
-  // Legacy CSS string such as '320px' or '50%'.
-  return { width: String(width), isSized: true };
-};
-
-/**
- * True when the media has been given a free position on the page.
- */
-export const isFloatingMedia = (element) =>
-  typeof element?.x === 'number' && typeof element?.y === 'number';
-
-/**
- * Resolves a media node to the styles needed to render it, for both the editor
- * and the read-only views.
- *
- * Free-positioned media is absolute against the writing sheet, and its block
- * must collapse to zero height so it does not also push the text down. Docked
- * media stays in the flow, sized by percentage and aligned.
- *
- * @returns {{floating: boolean, block: object, media: object}}
- */
-export const resolveMediaPlacement = (element) => {
-  if (isFloatingMedia(element)) {
-    return {
-      floating: true,
-      // Collapses out of the flow; the media overlaps whatever is beneath it.
-      block: { height: 0, margin: 0 },
-      media: {
-        position: 'absolute',
-        left: `${element.x}px`,
-        top: `${element.y}px`,
-        width: element.w ? `${element.w}px` : 'auto',
-        height: element.h ? `${element.h}px` : 'auto',
-        maxWidth: 'none',
-        zIndex: 5,
-      },
-    };
-  }
-
-  const align = element.align || 'center';
-  const resolved = resolveMediaWidth(element.width);
-
-  return {
-    floating: false,
-    block: {},
-    media: {
-      width: resolved.width,
-      height: element.h ? `${element.h}px` : undefined,
-      maxWidth: '100%',
-      marginLeft: align === 'left' ? 0 : 'auto',
-      marginRight: align === 'right' ? 0 : 'auto',
-      isSized: resolved.isSized,
-    },
-  };
 };
 
 /** Maps a File to the media node type used by the editor. */

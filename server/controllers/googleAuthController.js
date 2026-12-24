@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
 import { google } from 'googleapis';
 import { pool } from '../config/db.js';
 import {
@@ -9,27 +8,13 @@ import {
   GOOGLE_SCOPES,
 } from '../config/googleOAuth.js';
 import { resolveGoogleUser } from '../utils/googleAccountLink.js';
+import { startSession } from '../utils/session.js';
 import 'dotenv/config';
 
 const STATE_COOKIE = 'g_oauth_state';
 const STATE_MAX_AGE = 10 * 60 * 1000; // 10 minutes
 
 const isProduction = () => process.env.NODE_ENV === 'production';
-
-/**
- * Cookie options for the session token.
- *
- * In production the client and API sit on different hosts, so the cookie has to
- * be SameSite=None; Secure to survive the cross-site OAuth redirect. In local
- * development both run on localhost (cookies ignore the port) and Lax is both
- * sufficient and the only thing browsers accept without HTTPS.
- */
-const sessionCookieOptions = () => ({
-  httpOnly: true,
-  secure: isProduction(),
-  sameSite: isProduction() ? 'None' : 'Lax',
-  maxAge: 3600000,
-});
 
 const stateCookieOptions = () => ({
   httpOnly: true,
@@ -118,8 +103,7 @@ export const googleAuthCallback = async (req, res) => {
 
     const userId = await findLinkOrCreateUser({ googleId, email, displayName, avatarUrl });
 
-    const token = jwt.sign({ id: userId, email }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    res.cookie('token', token, sessionCookieOptions());
+    startSession(res, { id: userId, email });
 
     return res.redirect(`${getClientUrl()}/dashboard`);
   } catch (err) {

@@ -12,7 +12,8 @@ import {
   undo,
   redo,
 } from '../../../../services/editor-utils';
-import { insertMedia, insertLink, unwrapLink, isLinkActive, mediaTypeForFile } from '../../../../services/withMedia';
+import { insertFiles } from '../../../../services/uploads';
+import { insertLink, unwrapLink, isLinkActive } from '../../../../services/withMedia';
 import styles from './Toolbar.module.css';
 
 const ToolButton = ({ title, format, icon, children, type = 'mark', onClick, active }) => {
@@ -26,18 +27,18 @@ const ToolButton = ({ title, format, icon, children, type = 'mark', onClick, act
     else isActive = isBlockActive(editor, format);
   }
 
-    const handleMouseDown = event => {
-      event.preventDefault();
-      if (onClick) {
-        onClick(editor);
-      } else if (type === 'mark') {
-        toggleMark(editor, format);
-      } else if (type === 'align') {
-        toggleAlign(editor, format);
-      } else {
-        toggleBlock(editor, format);
-      }
-    };
+  const handleMouseDown = event => {
+    event.preventDefault();
+    if (onClick) {
+      onClick(editor);
+    } else if (type === 'mark') {
+      toggleMark(editor, format);
+    } else if (type === 'align') {
+      toggleAlign(editor, format);
+    } else {
+      toggleBlock(editor, format);
+    }
+  };
 
   return (
     <button 
@@ -62,15 +63,7 @@ const MediaPickerButton = ({ title, accept, icon }) => {
   const inputRef = useRef(null);
 
   const handleChange = (event) => {
-    Array.from(event.target.files || []).forEach((file) => {
-      insertMedia(editor, {
-        type: mediaTypeForFile(file),
-        url: URL.createObjectURL(file),
-        name: file.name,
-        mime: file.type,
-        size: file.size,
-      });
-    });
+    insertFiles(editor, event.target.files || []);
     event.target.value = null;
   };
 

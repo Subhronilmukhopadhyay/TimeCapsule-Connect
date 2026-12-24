@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import ProfileSettings from './Settings/ProfileSettings'
-// import PrivacySettings from './settings/PrivacySettings';
-import NotificationSettings from './Settings/NotificationSettings';
 import DeleteAccount from './Settings/DeleteAccount';
 
 const Settings = () => {
@@ -13,7 +11,7 @@ const Settings = () => {
 
       {/* Tab Selector */}
       <div className="flex space-x-4 border-b mb-6">
-        {['profile', 'notifications', 'delete account'].map((tab) => (
+        {['profile', 'delete account'].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -30,8 +28,6 @@ const Settings = () => {
 
       {/* Tab Panel */}
       {activeTab === 'profile' && <ProfileSettings />}
-      {/* {activeTab === 'privacy' && <PrivacySettings />} */}
-      {activeTab === 'notifications' && <NotificationSettings />}
       {activeTab === 'delete account' && <DeleteAccount />}
     </div>
   );

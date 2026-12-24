@@ -1,126 +1,126 @@
 // pages/CreateCapsule.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Slate } from 'slate-react';
 
 import { EditorProvider, useEditor } from '../services/EditorContext';
+import { formatOpeningDay } from '../services/dates';
 
 // Capsule UI Components
+import Message from '../components/Message/Message';
 import NavBar from '../components/Create-capsule/Navbar/Navbar';
+import SaveNotice from '../components/Create-capsule/SaveNotice/SaveNotice';
 import LeftSidebar from '../components/Create-capsule/SidebarLeft/SidebarLeft';
 import ContentArea from '../components/Create-capsule/ContentArea/ContentArea';
 import RightSidebar from '../components/Create-capsule/RightSidebar/RightSidebar';
 import FloatingToolbar from '../components/Create-capsule/FloatingToolbar/FloatingToolbar';
 import PreviewModal from '../components/Create-capsule/modals/PreviewModal';
 import LockModal from '../components/Create-capsule/modals/LockModal';
-import CollaborationPanel from '../components/Create-capsule/CollaborationPanel/CollaborationPanel';
-import { getCurrentUser } from '../services/collabMode';
 import styles from '../styles/Create-Capsule.module.css';
+
+/** Saves before moving to another page of the app, and asks when that fails. */
+const LeaveGuard = () => {
+  const { hasUnsaved, saveNow } = useEditor();
+  const blocker = useBlocker(({ nextLocation }) => !nextLocation.state?.editorKey && hasUnsaved());
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    saveNow().then(() => {
+      if (!hasUnsaved() || window.confirm('Some of your changes are not saved yet. Leave anyway?')) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    });
+  }, [blocker, hasUnsaved, saveNow]);
+
+  return null;
+};
+
+/** Explains why a capsule could not be opened for editing. */
+const OpeningProblem = ({ error, capsuleId, onRetry }) => {
+  const reading = <Link to={`/view-capsule/${capsuleId}`}>Open the reading page</Link>;
+  const dashboard = <Link to="/dashboard">Go to the dashboard</Link>;
+
+  switch (error.code) {
+    case 'locked': {
+      const { unlockDate } = error.details ?? {};
+      return (
+        <Message
+          title="This capsule is locked"
+          text={unlockDate ? `It opens on ${formatOpeningDay(unlockDate)}.` : 'It cannot be changed any more.'}
+        >
+          {dashboard}
+          {reading}
+        </Message>
+      );
+    }
+    case 'not-allowed':
+      return <Message title="You cannot edit this capsule" text={error.message}>{dashboard}{reading}</Message>;
+    case 'not-found':
+      return <Message title="Capsule not found" text={error.message}>{dashboard}</Message>;
+    default:
+      return (
+        <Message title="The capsule could not be opened" text={error.message}>
+          <button type="button" onClick={onRetry}>Try again</button>
+          {dashboard}
+        </Message>
+      );
+  }
+};
 
 /**
  * Renders the main capsule creation UI.
  * Integrates the Slate editor, NavBar, toolbars, sidebars, and modals.
- *
- * @returns {JSX.Element} The capsule creation interface inside a Slate editor context.
  */
 const CreateCapsuleContent = () => {
-  // Destructure editor states and actions from context
-  const {
-    editor,
-    value,
-    setValue,
-    capsuleTitle,
-    setCapsuleTitle,
-    capsuleId,
-    isLoading,
-    isSaving,
-    isCollaborative,
-    collaborationConnected,
-    collaborators,
-    toggleCollaboration
-  } = useEditor();
+  const { opening, doc, capsuleId, handleContentChange, reopen } = useEditor();
+  const [modal, setModal] = useState(null); // 'preview' | 'lock'
+  const [drawer, setDrawer] = useState(null); // 'tools' | 'people', on small screens
 
-  // UI state for various modals and panels
-  const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [showLockModal, setShowLockModal] = useState(false);
-  const [showCollaborationPanel, setShowCollaborationPanel] = useState(false);
+  const closeModal = useCallback(() => setModal(null), []);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const toggleDrawer = (name) => setDrawer((open) => (open === name ? null : name));
 
-  /** @returns {void} Opens the preview modal */
-  const openPreviewModal = () => setShowPreviewModal(true);
-
-  /** @returns {void} Closes the preview modal */
-  const closePreviewModal = () => setShowPreviewModal(false);
-
-  /** @returns {void} Opens the lock modal */
-  const openLockModal = () => setShowLockModal(true);
-
-  /** @returns {void} Closes the lock modal */
-  const closeLockModal = () => setShowLockModal(false);
-
-  /** @returns {void} Toggles the visibility of the collaboration panel */
-  const toggleCollaborationPanel = () => setShowCollaborationPanel(!showCollaborationPanel);
-
-  /**
-   * Enables or disables collaboration and optionally opens the collaboration panel.
-   * 
-   * @param {boolean} enable - Whether to enable collaborative editing.
-   * @returns {void}
-   */
-  const handleCollaborationToggle = (enable) => {
-    toggleCollaboration(enable);
-    if (enable) {
-      setShowCollaborationPanel(true);
-    }
-  };
-
-  // Show loading UI if capsule is still loading from backend
-  if (isLoading && !isSaving) {
-    return <div className={styles.loadingContainer || ''}>Loading capsule...</div>;
+  if (opening.state === 'loading') {
+    return <div className={styles.loadingContainer} role="status">Loading capsule...</div>;
+  }
+  if (opening.state === 'failed') {
+    return <OpeningProblem error={opening.error} capsuleId={capsuleId} onRetry={reopen} />;
   }
 
   return (
-    <Slate 
-      editor={editor}
-      initialValue={value}
-      onChange={newValue => setValue(newValue)}
+    <Slate
+      key={doc.key}
+      editor={doc.editor}
+      initialValue={doc.initialValue}
+      onValueChange={handleContentChange}
     >
+      <LeaveGuard />
       <div className={styles.createCapsulePage}>
-        {/* Top navigation bar */}
         <NavBar
-          capsuleId={capsuleId} 
-          title={capsuleTitle}
-          onTitleChange={(e) => setCapsuleTitle(e.target.value)}
-          onPreview={openPreviewModal}
-          onLock={openLockModal}
-          onCollaboration={handleCollaborationToggle}
-          isSaving={isSaving}
-          isCollaborative={isCollaborative}
-          collaborationConnected={collaborationConnected}
-          collaborators={collaborators}
-          onToggleCollaborationPanel={toggleCollaborationPanel}
+          onPreview={() => setModal('preview')}
+          onLock={() => setModal('lock')}
+          onToggleTools={() => toggleDrawer('tools')}
+          onTogglePeople={() => toggleDrawer('people')}
         />
+        <SaveNotice />
 
         {/* Main layout: left sidebar, content editor, right sidebar */}
         <div className={styles.mainContainer}>
-          <LeftSidebar />
+          <LeftSidebar isOpen={drawer === 'tools'} />
           <ContentArea />
-          <RightSidebar />
-
-          {/* Show real-time collaborators if panel is open */}
-          {showCollaborationPanel && (
-            <CollaborationPanel 
-              collaborators={collaborators}
-              isConnected={collaborationConnected}
-              onClose={() => setShowCollaborationPanel(false)}
-            />
-          )}
+          <RightSidebar isOpen={drawer === 'people'} />
+          {drawer && <div className={styles.drawerBackdrop} onClick={closeDrawer} />}
         </div>
 
         {/* Floating formatting toolbar */}
         <FloatingToolbar />
 
         {/* Conditional modals */}
-        {showPreviewModal && <PreviewModal onClose={closePreviewModal} />}
-        {showLockModal && <LockModal onClose={closeLockModal} />}
+        {modal === 'preview' && <PreviewModal onClose={closeModal} />}
+        {modal === 'lock' && <LockModal onClose={closeModal} />}
       </div>
     </Slate>
   );
@@ -128,84 +128,28 @@ const CreateCapsuleContent = () => {
 
 /**
  * Entry point component for the Create Capsule page.
- * Determines the capsule ID to load (from props, URL, or localStorage),
- * and wraps the editor in context via `EditorProvider`.
  *
- * @param {Object} props
- * @param {string} [props.capsuleId] - Capsule ID explicitly provided via props (optional).
- * @param {boolean} [props.collaborative=false] - Whether to start in collaborative mode.
- * @param {string} [props.websocketUrl='ws://localhost:1234'] - Yjs websocket server URL.
- *
- * @returns {JSX.Element} Fully initialized Slate-based capsule editor page.
+ * Every capsule gets its own editor. The one exception is a new capsule that has
+ * just been saved for the first time: its address changes, but the page keeps
+ * the same `editorKey` and carries on without reloading anything.
  */
-const CreateCapsule = ({ 
-  capsuleId, 
-  collaborative = false, 
-  websocketUrl = 'ws://localhost:1234' 
-}) => {
-  // If it's the initial new capsule route, clear saved capsule ID
-  const isNewCapsuleRoute = window.location.pathname === '/create-capsule';
-  if (isNewCapsuleRoute) {
-    localStorage.removeItem('currentCapsuleId');
-  }
+const CreateCapsule = () => {
+  const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const editorKey = location.state?.editorKey ?? location.key;
 
-  const [idFromUrl, setIdFromUrl] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  // The signed-in account, hydrated into the store from /me by the route loader.
+  const authUser = useSelector((state) => state.auth.userData);
+  const userId = String(authUser?.id);
+  const userName = authUser?.name || authUser?.username || 'Unknown user';
+  const currentUser = useMemo(() => ({ id: userId, name: userName }), [userId, userName]);
 
-  /**
-   * Effect to extract capsule ID from the URL path and set it locally.
-   * Also removes query parameters from the URL.
-   *
-   * @returns {void}
-   */
-  useEffect(() => {
-    const pathParts = window.location.pathname.split('/');
-    const lastPathPart = pathParts[pathParts.length - 1];
-
-    // Assume capsule IDs contain hyphens (e.g., KSUID format)
-    if (lastPathPart && lastPathPart.includes('-')) {
-      setIdFromUrl(lastPathPart);
-
-      // Store the ID in localStorage if it's not passed directly
-      if (!capsuleId) {
-        localStorage.setItem('currentCapsuleId', lastPathPart);
-      }
-    }
-
-    // Clean up any query strings in the URL
-    const url = new URL(window.location.href);
-    if (url.search) {
-      url.search = '';
-      window.history.replaceState({}, '', url);
-    }
-  }, [capsuleId]);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const data = await getCurrentUser(); // Expects { name: '...' }
-        setCurrentUser({
-          id: 'user-' + Date.now(), // Optional: generate temp id, or fetch actual user ID if returned
-          name: data.name,
-        });
-      } catch (err) {
-        console.error('Error fetching current user:', err);
-      }
-    };
-
-    fetchUser();
-  }, []);
-
-  // Determine effective capsule ID to use in the session
-  const effectiveId = capsuleId || idFromUrl || localStorage.getItem('currentCapsuleId');
+  const handleCreated = (newId) =>
+    navigate(`/create-capsule/${newId}`, { replace: true, state: { editorKey } });
 
   return (
-    <EditorProvider 
-      initialId={effectiveId}
-      collaborative={collaborative}
-      websocketUrl={websocketUrl}
-      currentUser={currentUser}
-    >
+    <EditorProvider key={editorKey} initialId={id} currentUser={currentUser} onCreated={handleCreated}>
       <CreateCapsuleContent />
     </EditorProvider>
   );

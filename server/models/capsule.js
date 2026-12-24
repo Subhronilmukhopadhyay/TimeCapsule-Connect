@@ -1,5 +1,7 @@
 import { Schema, model } from "mongoose";
 
+// Mongoose silently drops any field that is not listed here, so a new block
+// property in the editor has to be added or it is lost on save.
 const contentBlockSchema = new Schema ({
     type: { 
         type: String, 
@@ -15,10 +17,53 @@ const contentBlockSchema = new Schema ({
     name: {
         type: String,
     },
+    // Percent of the writing column, or raw CSS such as '320px' in capsules
+    // composed before v1.2.0, so it cannot be a plain Number.
     width: {
-        type: Number,
+        type: Schema.Types.Mixed,
     },
     height: {
+        type: Number,
+    },
+    // Text blocks and docked media.
+    align: {
+        type: String,
+    },
+    caption: {
+        type: String,
+    },
+    // Free-positioned media, in pixels. `h` is also a docked custom height.
+    x: {
+        type: Number,
+    },
+    y: {
+        type: Number,
+    },
+    w: {
+        type: Number,
+    },
+    h: {
+        type: Number,
+    },
+    // Docked media: left edge as a percent of the column, and width / height.
+    offset: {
+        type: Number,
+    },
+    ratio: {
+        type: Number,
+    },
+    // Free-positioned media: distance from the text it belongs to, and the gap
+    // it leaves in the text until it is moved away.
+    dy: {
+        type: Number,
+    },
+    space: {
+        type: Number,
+    },
+    mime: {
+        type: String,
+    },
+    size: {
         type: Number,
     },
 }, { _id: false });
@@ -39,6 +84,11 @@ const capsuleSchema = new Schema ({
     lastEdited: {
         type: Date,
         default: Date.now,
+    },
+    // Goes up with every save, so a save based on an older version is noticed.
+    revision: {
+        type: Number,
+        default: 0,
     },
     inMaking: {
         type: Boolean,
@@ -81,10 +131,13 @@ const capsuleSchema = new Schema ({
         type: Boolean,
         default: false,
     },
-    collaborators: [{
-        type: Schema.Types.ObjectId,
-        ref: 'User',
-    }],
+    // Ids of the people below come from the PostgreSQL userlogin table.
+    // Everyone except the owner who has joined live editing.
+    collaborators: [Number],
+    likes: [Number],
+    bookmarks: [Number],
+    // Readers who have opened a capsule at the place it was locked to.
+    openedBy: [Number],
     owner: {
         type: Number,
         required: true,

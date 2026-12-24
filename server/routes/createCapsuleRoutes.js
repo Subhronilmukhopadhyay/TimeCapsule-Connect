@@ -1,20 +1,22 @@
 import express from 'express';
-import { createCapsule, updateCapsule, lockCapsule, getCapsule, setCapsuleCollab, getCapsuleCollab, getCollaborator } from '../controllers/capsuleController.js'
+import {
+  addActivity,
+  createCapsule,
+  getActivity,
+  getCapsule,
+  lockCapsule,
+  setCapsuleCollab,
+  updateCapsule,
+} from '../controllers/capsuleController.js';
 import authenticate from '../controllers/authController.js'; //to authenticate the before post
 
 const router = express.Router();
 router.use(authenticate);
 
-// get the working id has collabators name
-router.get('/collabName', getCollaborator);
-
-//set collab mode
+// Turn live editing on or off
 router.post('/capsules/:id/collab', setCapsuleCollab);
 
-// get the working id has any collab mode active
-router.get('/collab/:id', getCapsuleCollab);
-
-// get the working id
+// Get a capsule to edit it
 router.get('/:id', getCapsule);
 
 // Create a new capsule
@@ -25,5 +27,9 @@ router.patch('/:id', updateCapsule);
 
 // Lock a capsule (partial update)
 router.patch('/:id/lock', lockCapsule);
+
+// Who did what in a capsule
+router.get('/:id/activity', getActivity);
+router.post('/:id/activity', addActivity);
 
 export default router;

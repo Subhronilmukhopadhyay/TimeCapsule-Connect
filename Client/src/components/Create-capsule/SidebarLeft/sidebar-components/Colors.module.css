@@ -14,6 +14,7 @@
   .colorRow {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     margin-bottom: 10px;
     font-size: 14px;
   }
@@ -24,8 +25,8 @@
   }
   
   .colorBtn {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     border: 2px solid #e0e0e0;
     cursor: pointer;
@@ -53,4 +54,20 @@
     width: 100%;
     margin-top: 4px;
   }
-  
+
+  .resetBtn {
+    position: relative;
+    background-color: #fff;
+  }
+
+  .resetBtn::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    bottom: 2px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: #d0463b;
+    transform: rotate(45deg);
+  }

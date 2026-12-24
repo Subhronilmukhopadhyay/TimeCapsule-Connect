@@ -1,12 +1,9 @@
 // src/components/Dashboard/Sidebar.jsx
-import { useDispatch } from 'react-redux';
-import { logout as authLogout } from '../../store/slices/authSlice';
 import useLogout from '../../services/logout';
 import { useNavigate, Link } from 'react-router-dom';
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
   const navigate = useNavigate();
-  // const dispatch = useDispatch();
 
   const logout = useLogout();
   const handleLogout = async () => {
@@ -22,10 +19,8 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
     // { name: 'Location-Locked', icon: '📍', path: '/dashboard/location-locked' },
     { name: 'Explore', icon: '🧭', path: '/dashboard/explore' },
     { name: 'Shared with me', icon: '👥', path: '/dashboard/shared-with-me' },
-    { name: 'Messages', icon: '💬', path: '/dashboard/messages' },
-    // { name: 'Notifications', icon: '🔔', path: '/dashboard/notifications' },
-    // { name: 'Settings', icon: '⚙️', path: '/dashboard/settings' },
-
+    { name: 'Bookmarks', icon: '🔖', path: '/dashboard/bookmarks' },
+    { name: 'Settings', icon: '⚙️', path: '/dashboard/settings' },
   ];
 
   return (
@@ -54,6 +49,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
               key={index}
               to={item.path}
               className="flex items-center p-4 hover:bg-gray-700"
+              title={item.name}
               onClick={() => setIsOpen(false)}
             >
               <span className="mr-2">{item.icon}</span>

@@ -1,37 +1,29 @@
 /* components/create-capsule/sidebar/Collaborators.module.css */
 .collaboratorsSection {
-  margin-bottom: 30px;
+  margin-bottom: 28px;
 }
 
 .collaboratorsTitle {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-}
-
-.collaboratorsTitle h3 {
+  gap: 8px;
+  margin-bottom: 14px;
   font-size: 16px;
   font-weight: 600;
 }
 
-.toolBtn {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: white;
-  border: 1px solid #e0e0e0;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.count {
+  padding: 0 8px;
+  border-radius: 10px;
+  background-color: #e9efff;
+  color: #345bdb;
+  font-size: 13px;
 }
 
 .collaboratorsList {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
 }
 
 .collaborator {
@@ -41,46 +33,64 @@
 }
 
 .collaboratorAvatar {
-  width: 36px;
-  height: 36px;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background-color: #4a6ef5;
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 14px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.smallAvatar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
 }
 
 .collaboratorInfo {
-  flex: 1;
+  min-width: 0;
 }
 
 .collaboratorName {
+  font-size: 14px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-.collaboratorStatus {
-  font-size: 12px;
-  color: #666;
-}
-
-.addCollaboratorBtn {
+.status {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 8px;
-  background-color: white;
-  border: 1px dashed #999;
-  color: #666;
-  cursor: pointer;
-  width: 100%;
-  margin-top: 15px;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7280;
 }
 
-.addCollaboratorBtn:hover {
-  background-color: #f5f5f5;
+.status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #1f9d5f;
+}
+
+.writing {
+  color: #345bdb;
+}
+
+.writing::before {
+  background-color: #4a6ef5;
+}
+
+.away::before {
+  background-color: #b3b9c9;
+}
+
+.emptyState {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #6b7280;
 }

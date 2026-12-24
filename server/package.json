@@ -5,9 +5,9 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "test": "node --test \"utils/**/*.test.js\"",
+    "test": "node --test \"{utils,models,live}/**/*.test.js\"",
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "nodemon --signal SIGTERM server.js",
     "migrate": "node db/migrate.js"
   },
   "engines": {
@@ -17,7 +17,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@y/websocket-server": "^0.1.1",
     "axios": "^1.9.0",
     "bcrypt": "^5.1.1",
     "bcryptjs": "^3.0.2",
@@ -35,16 +34,19 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "ksuid": "^3.0.0",
+    "lib0": "^0.2.108",
     "mongoose": "^8.13.1",
     "multer": "^1.4.5-lts.2",
     "node-cron": "^4.2.1",
     "pg": "^8.14.1",
     "stream": "^0.0.3",
+    "validator": "^13.12.0",
     "ws": "^8.18.2",
-    "xss-clean": "^0.1.4"
+    "xss-clean": "^0.1.4",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.27"
   },
   "devDependencies": {
-    "nodemon": "^3.1.9",
-    "y-websocket": "^3.0.0"
+    "nodemon": "^3.1.9"
   }
 }

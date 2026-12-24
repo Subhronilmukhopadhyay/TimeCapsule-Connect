@@ -62,7 +62,7 @@ const TextFormatting = () => {
         <BlockButton format="bulleted-list" label="Bullet List">•</BlockButton>
         <BlockButton format="numbered-list" label="Numbered List">1.</BlockButton>
         <BlockButton format="block-quote" label="Quote">❝</BlockButton>
-        <BlockButton format="code" label="Code">&lt;/&gt;</BlockButton>
+        <BlockButton format="code-block" label="Code">&lt;/&gt;</BlockButton>
       </div>
     </div>
   );

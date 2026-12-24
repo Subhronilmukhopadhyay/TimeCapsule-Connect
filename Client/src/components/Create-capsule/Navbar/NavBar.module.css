@@ -1,7 +1,8 @@
 /* components/create-capsule/Navbar/Navbar.module.css */
 .navbar {
   width: 100%;
-  padding: 12px 24px;
+  padding: 10px 20px;
+  gap: 12px;
   background-color: #ffffff;
   box-shadow: 0 2px 5px rgba(0,0,0,0.1);
   border-bottom: 1px solid #e1e5e9;
@@ -17,6 +18,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  flex: 1;
+  min-width: 0;
 }
 
 .logo {
@@ -29,17 +32,12 @@
   text-decoration: none;
 }
 
-.capsuleTitle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .capsuleName {
   padding: 8px 15px;
   border: 1px solid #ddd;
   border-radius: 20px;
   width: 250px;
+  min-width: 0;
   font-size: 16px;
   font-weight: 600;
   outline: none;
@@ -51,21 +49,9 @@
   border-color: #4a6ef5;
 }
 
-.savingIndicator {
-  font-size: 14px;
-  color: #666;
-  font-style: italic;
-}
-
 .navRight {
   display: flex;
-  gap: 15px;
-  align-items: center;
-}
-
-.capsuleActions {
-  display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -129,7 +115,7 @@
   top: 100%;
   right: 0;
   margin-top: 8px;
-  width: 280px;
+  width: min(320px, calc(100vw - 24px));
   background: white;
   border: 1px solid #e1e5e9;
   border-radius: 8px;
@@ -138,7 +124,7 @@
   z-index: 1000;
 }
 
-.menuHeader h4 {
+.collaborationMenu h4 {
   margin: 0 0 8px 0;
   font-size: 16px;
   font-weight: 600;
@@ -152,13 +138,7 @@
   line-height: 1.4;
 }
 
-.menuActions {
-  display: flex;
-  gap: 8px;
-}
-
 .enableButton {
-  flex: 1;
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
@@ -224,9 +204,85 @@
   background-color: #345bdb;
 }
 
-.disabledButton {
-  background-color: #ccc;
-  color: #666;
-  cursor: not-allowed;
-  pointer-events: all; /* keep pointer for tooltip */
+.collaborationMenu button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.shareRow {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.shareRow input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #dcdfe8;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #4b5163;
+}
+
+.menuError {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #b3392f;
+}
+
+/* Opens a side panel; only needed where the panels are hidden. */
+.drawerButton {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e1e5e9;
+  border-radius: 8px;
+  background-color: #fff;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .drawerButton {
+    display: flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .navbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .navLeft {
+    gap: 8px;
+  }
+
+  .navRight {
+    gap: 6px;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .capsuleBtn,
+  .collaborationButton {
+    padding: 9px 10px;
+  }
+
+  .capsuleName {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 15px;
+  }
+
+  .collaborationMenu {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+  }
 }

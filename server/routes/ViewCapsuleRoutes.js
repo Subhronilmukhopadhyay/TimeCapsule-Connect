@@ -1,17 +1,33 @@
 import express from 'express';
-import { getCapsule, userCapsules, capsules } from '../controllers/capsuleController.js'
+import {
+  bookmarkCapsule,
+  bookmarkedCapsules,
+  exploreCapsules,
+  likeCapsule,
+  myCapsules,
+  openAtPlace,
+  readCapsule,
+  searchCapsules,
+  sharedCapsules,
+  upcomingCapsules,
+} from '../controllers/readingController.js';
 import authenticate from '../controllers/authController.js'; //to authenticate the before post
 
 const router = express.Router();
 router.use(authenticate);
 
-// Get all capsules of users
-router.get('/user', userCapsules);
+// Lists. These have to come before '/:id'.
+router.get('/', exploreCapsules);
+router.get('/user', myCapsules);
+router.get('/shared', sharedCapsules);
+router.get('/bookmarks', bookmarkedCapsules);
+router.get('/upcoming', upcomingCapsules);
+router.get('/search', searchCapsules);
 
-// Get a capsule by ID
-router.get('/:id', getCapsule);
-
-// Get all capsules
-router.get('/', capsules);
+// Read one capsule
+router.get('/:id', readCapsule);
+router.post('/:id/open', openAtPlace);
+router.put('/:id/like', likeCapsule);
+router.put('/:id/bookmark', bookmarkCapsule);
 
 export default router;

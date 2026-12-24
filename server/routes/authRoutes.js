@@ -2,16 +2,16 @@ import express from 'express';
 import 'dotenv/config';
 import { validateRegister, validateLogin } from '../middleware/validation.js';
 import { registerUser, loginUser, logout } from '../middleware/authMiddleware.js';
+import { signInLimiter } from '../middleware/limits.js';
 import { googleAuthStart, googleAuthCallback } from '../controllers/googleAuthController.js';
-import authenticate from '../controllers/authController.js';
 
 const router = express.Router();
 
-router.post('/register', validateRegister, registerUser);
+router.post('/register', signInLimiter, validateRegister, registerUser);
 
-router.post('/login', validateLogin, loginUser);
+router.post('/login', signInLimiter, validateLogin, loginUser);
 
-router.post('/logout', authenticate, logout);
+router.post('/logout', logout);
 
 // Google OAuth. Both are GET because the browser is redirected through them;
 // csurf ignores GET, and the flow is protected by its own `state` parameter.

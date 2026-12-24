@@ -1,70 +1,36 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { useEffect, useRef, useState } from 'react';
 import useLogout from '../../services/logout';
-// import { logout as authLogout } from '../../store/slices/authSlice';
-// import { Howl } from 'howler'; // For sound effect
-// import axios from 'axios';
+import Notifications from './Notifications';
 
 const Header = ({ isOpen }) => {
   const [showDropdown, setShowDropdown] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-
+  const menuRef = useRef(null);
   const navigate = useNavigate();
-
-  // ✅ Dummy notifications with isRead field
-  const [notifications, setNotifications] = useState([
-    { id: 1, message: 'Your appointment is confirmed.', isRead: false },
-    { id: 2, message: 'New message from Dr. Smith.', isRead: false },
-    { id: 3, message: 'Your report is available for download.', isRead: false },
-  ]);
-
-  const [unreadCount, setUnreadCount] = useState(3); // Initial unread count
-  const dropdownRef = useRef(null);
-  const bellRef = useRef(null);
-
-  const authData = useSelector((state) => state.auth.userData?.username);
-  // const dispatch = useDispatch();
-
+  const [params] = useSearchParams();
+  const user = useSelector((state) => state.auth.userData);
   const logout = useLogout();
+
   const handleLogout = async () => {
     await logout();
-    setShowDropdown?.(false);
-    setShowDropdown(false);
     navigate('/');
   };
 
-  const toggleDropdown = () => {
-    setShowDropdown((prev) => !prev);
-    setShowNotifications(false);
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const query = new FormData(event.currentTarget).get('q').trim();
+    if (query) navigate(`/dashboard/search?q=${encodeURIComponent(query)}`);
   };
 
-  const toggleNotifications = () => {
-    setShowNotifications((prev) => !prev);
-    setShowDropdown(false);
-  };
-
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-    setUnreadCount((prev) => prev - 1);
-  };
-
-  // Auto-close notifications on outside click
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target) &&
-        !bellRef.current.contains(e.target)
-      ) {
-        setShowNotifications(false);
-      }
+    if (!showDropdown) return;
+    const onPress = (event) => {
+      if (!menuRef.current?.contains(event.target)) setShowDropdown(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('mousedown', onPress);
+    return () => document.removeEventListener('mousedown', onPress);
+  }, [showDropdown]);
 
   return (
     <header
@@ -73,89 +39,59 @@ const Header = ({ isOpen }) => {
       } right-0 ml-0.5`}
     >
       {/* Search */}
-      <div className="flex items-center w-full md:w-1/3 pl-1 md:pl-0">
+      <form role="search" onSubmit={handleSearch} className="flex items-center min-w-0 flex-1 md:flex-none md:w-1/3 pl-1 md:pl-0">
         <input
-          type="text"
+          key={params.get('q')}
+          type="search"
+          name="q"
+          defaultValue={params.get('q') ?? ''}
           placeholder="Search..."
+          aria-label="Search capsules"
           className="w-full max-w-[200px] p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-      </div>
+      </form>
 
       {/* Right Icons */}
-      <div className="flex items-center space-x-4 relative">
+      <div className="flex items-center space-x-3 sm:space-x-4 relative ml-2">
 
       {/* New Capsule Button */}
       <Link
-        to="/create-capsule" // Change to your desired route or use onClick handler
-        className="bg-blue-500 hover:bg-blue-600 text-white text-sm px-3 py-1.5 rounded-lg transition-all duration-200"
+        to="/create-capsule"
+        className="bg-blue-500 hover:bg-blue-600 text-white text-sm px-3 py-1.5 rounded-lg whitespace-nowrap transition-all duration-200"
       >
-        + New Capsule
+        + New<span className="hidden sm:inline"> Capsule</span>
       </Link>
 
 
-        {/* Notifications */}
-        <div className="relative" ref={bellRef}>
-          <span className="text-xl cursor-pointer" onClick={toggleNotifications}>
-            🔔
-          </span>
-          {unreadCount > 0 && (
-            <span className="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
-              {unreadCount}
-            </span>
-          )}
-
-          {showNotifications && (
-            <div
-              ref={dropdownRef}
-              className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg p-2 z-30 max-h-60 overflow-auto"
-            >
-              <h4 className="text-sm font-semibold px-4 py-2 border-b">Notifications</h4>
-              {notifications.length > 0 ? (
-                notifications.map((note) => (
-                  <div
-                    key={note.id}
-                    onClick={() => markAsRead(note.id)}
-                    className={`px-4 py-2 text-sm cursor-pointer hover:bg-gray-100 ${
-                      !note.isRead ? 'font-semibold' : 'text-gray-600'
-                    }`}
-                  >
-                    {note.message}
-                  </div>
-                ))
-              ) : (
-                <div className="px-4 py-2 text-gray-500">No notifications</div>
-              )}
-            </div>
-          )}
-        </div>
+        <Notifications />
 
         {/* Profile Dropdown */}
-        <div className="flex items-center space-x-2 relative pr-2 pl-2">
-          <span
-            className="font-medium sm:block"
-            onPointerOver={(e) => {
-              e.currentTarget.style.textDecoration = 'underline';
-              e.currentTarget.style.cursor = 'pointer';
-            }}
-            onPointerOut={(e) => {
-              e.currentTarget.style.textDecoration = 'none';
-            }}
-            onClick={toggleDropdown}
+        <div className="relative pr-2 pl-2" ref={menuRef}>
+          <button
+            type="button"
+            className="font-medium cursor-pointer hover:underline max-w-20 sm:max-w-32 truncate block"
+            aria-expanded={showDropdown}
+            onClick={() => setShowDropdown((open) => !open)}
           >
-            {authData}
-          </span>
+            {user?.name || user?.username}
+          </button>
 
           {showDropdown && (
             <div className="absolute right-0 top-10 bg-white shadow-lg rounded-lg p-2 z-30">
-              <Link to="/profile" className="block px-4 py-2 hover:bg-gray-100">
-                Profile
-              </Link>
-              <Link to="/dashboard/settings" className="block px-4 py-2 hover:bg-gray-100">
+              <Link
+                to="/dashboard/settings"
+                className="block px-4 py-2 hover:bg-gray-100"
+                onClick={() => setShowDropdown(false)}
+              >
                 Settings
               </Link>
-              <Link to="/" className="block px-4 py-2 hover:bg-gray-100" onClick={handleLogout}>
+              <button
+                type="button"
+                className="block w-full text-left px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                onClick={handleLogout}
+              >
                 Logout
-              </Link>
+              </button>
             </div>
           )}
         </div>

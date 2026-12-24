@@ -17,10 +17,8 @@ import {
   insertMedia,
   insertLink,
   isLinkActive,
-  resolveMediaWidth,
-  resolveMediaPlacement,
-  isFloatingMedia,
 } from './withMedia.js';
+import { resolveMediaWidth, resolveMediaPlacement, isFloatingMedia } from './media-layout.js';
 import { withShortcuts } from './withShortcuts.js';
 import { toggleBlock, toggleAlign, isBlockActive } from './editor-utils.js';
 
@@ -352,7 +350,8 @@ test('a docked image can be resized to a non-proportional height', () => {
   const { media } = resolveMediaPlacement(image({ width: 50, h: 420 }));
 
   assert.equal(media.width, '50%');
-  assert.equal(media.height, '420px');
+  // Half of the 692px column by 420px, kept as a shape so it fits any screen.
+  assert.equal(media.aspectRatio, 0.8238);
 });
 
 /* ------------------------------------------------------------------ */
@@ -393,4 +392,52 @@ test('block formatting across a selection skips void media', () => {
   toggleBlock(editor, 'heading-one');
 
   assert.deepEqual(types(editor), ['heading-one', 'image', 'heading-one']);
+});
+
+/* ------------------------------------------------------------------ */
+/* Pictures next to pictures, lists and links                          */
+/* ------------------------------------------------------------------ */
+
+test('backspace on a selected picture removes that picture, not the one before it', () => {
+  const editor = makeEditor([para('a'), image({ name: 'first' }), image({ name: 'second' }), para('b')]);
+  Transforms.select(editor, Editor.start(editor, [2]));
+
+  editor.deleteBackward('character');
+
+  assert.deepEqual(editor.children.map((n) => n.name).filter(Boolean), ['first']);
+});
+
+test('a picture added inside a list stands between the two halves of the list', () => {
+  const item = (text) => ({ type: 'list-item', children: [{ text }] });
+  const editor = makeEditor([{ type: 'bulleted-list', children: [item('one'), item('two')] }, para('')]);
+  Transforms.select(editor, Editor.end(editor, [0, 0]));
+
+  insertMedia(editor, { type: 'image', url: 'blob:x', name: 'a.png' });
+
+  assert.equal(types(editor).filter((type) => type === 'image').length, 1);
+  assert.equal(editor.children[0].children.length, 1);
+  assert.equal(Node.string(editor.children[0]), 'one');
+  assert.ok(editor.children.some((n) => n.type === 'bulleted-list' && Node.string(n) === 'two'));
+});
+
+test('a heading with the caret in a link keeps the link', () => {
+  const link = { type: 'link', url: 'https://example.com', children: [{ text: 'this' }] };
+  const editor = makeEditor([{ type: 'paragraph', children: [{ text: 'see ' }, link, { text: '' }] }]);
+  Transforms.select(editor, { path: [0, 1, 0], offset: 2 });
+
+  toggleBlock(editor, 'heading-one');
+
+  assert.equal(editor.children[0].type, 'heading-one');
+  assert.equal(editor.children[0].children[1].url, 'https://example.com');
+  assert.equal(editor.children[0].children[1].type, 'link');
+});
+
+test('the align buttons also move a selected picture', () => {
+  const editor = makeEditor([para('a'), image({ offset: 12 }), para('b')]);
+  Transforms.select(editor, Editor.start(editor, [1]));
+
+  toggleAlign(editor, 'right');
+
+  assert.equal(editor.children[1].align, 'right');
+  assert.equal(editor.children[1].offset, undefined);
 });

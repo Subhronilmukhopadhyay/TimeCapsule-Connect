@@ -30,10 +30,14 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const result = await loginHandleSubmit(email, password, navigate, dispatch, authLogin);
+    setErrorMessage("");
+    const result = await loginHandleSubmit(email, password);
     if (!result.success) {
       setErrorMessage(result.message);
+      return;
     }
+    dispatch(authLogin({ userData: result.user }));
+    navigate("/dashboard");
   };
 
   return (
@@ -61,7 +65,7 @@ function Login() {
               />
               
               {errorMessage && (
-                <div className={styles.errorMessage}>{errorMessage}</div> 
+                <div className={styles.errorMessage} role="alert">{errorMessage}</div>
               )}
 
               <button type="submit" className={styles.btn}>Login</button>

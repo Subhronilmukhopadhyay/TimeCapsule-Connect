@@ -1,0 +1,46 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background-color: #f1f3f8;
+  color: #1f2430;
+  text-align: center;
+}
+
+.page h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.page p {
+  max-width: 460px;
+  color: #4b5163;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.actions > * {
+  padding: 9px 18px;
+  border: 1px solid #c2ccf2;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #345bdb;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.actions > :first-child {
+  background-color: #4a6ef5;
+  border-color: #4a6ef5;
+  color: #fff;
+}

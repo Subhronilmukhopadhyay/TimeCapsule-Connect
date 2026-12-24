@@ -2,7 +2,7 @@
 import React from "react";
 import styles from "./InputField.module.css";
 
-function InputField({ label, type, value, onChange, placeholder }) {
+function InputField({ label, type, value, onChange, placeholder, ...rest }) {
   return (
     <div className={styles.inputGroup}>
       <label className={styles.label}>{label}</label>
@@ -12,7 +12,9 @@ function InputField({ label, type, value, onChange, placeholder }) {
         value={value} 
         onChange={onChange} 
         placeholder={placeholder}
-        required 
+        required
+        aria-label={label}
+        {...rest}
       />
     </div>
   );

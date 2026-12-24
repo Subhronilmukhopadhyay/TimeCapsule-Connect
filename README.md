@@ -172,11 +172,9 @@ existing capsules stay accessible either way.
 
    Visit `http://localhost:8000` to start the server.
 
-6. **Run the Development websocket**
-
-   ```bash
-   HOST=localhost PORT=1234 npx y-websocket
-   ```
+   Live editing runs inside this server, so there is nothing else to start. If
+   the website and the server are on different hosts, live editing uses the
+   address in `VITE_API_URL`.
 
 ---
 

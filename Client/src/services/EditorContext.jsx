@@ -1,17 +1,25 @@
 // services/EditorContext.jsx
-import React, { createContext, useState, useMemo, useContext, useEffect, useCallback, useRef } from 'react';
-import { createEditor, Editor, Transforms } from 'slate';
-import { withReact } from 'slate-react';
-import { withHistory } from 'slate-history';
-import { withYjs, YjsEditor } from '@slate-yjs/core';
-import { WebsocketProvider } from 'y-websocket';
-import * as Y from 'yjs';
-import { saveCapsule, autoSaveCapsule, loadCapsule } from './capsule-storage';
-import { withMedia } from './withMedia';
-import { withShortcuts } from './withShortcuts';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Transforms } from 'slate';
+import { createActivityTracker } from './activity-tracker';
+import {
+  createCapsule,
+  loadActivity,
+  loadCapsule,
+  reportActivity,
+  setCapsuleLive,
+  updateCapsule,
+} from './capsule-storage';
+import { createPlainEditor, withoutUndo } from './create-editor';
+import { joinLiveSession } from './live-session';
+import { createSaveQueue } from './saveQueue';
+import { getUpload, isTemporaryUrl, subscribeToUploads } from './uploads';
 
-// Default initial content of the editor when no capsule is loaded or created
-const INITIAL_EDITOR_VALUE = [
+export const DEFAULT_TITLE = 'Untitled Capsule';
+const ACTIVITY_MS = 4000;
+
+/** What a new capsule starts with. Never used for a capsule that already exists. */
+const STARTER_CONTENT = [
   {
     type: 'heading-one',
     children: [{ text: 'My TimeCapsule' }],
@@ -30,593 +38,421 @@ const INITIAL_EDITOR_VALUE = [
   },
 ];
 
-// Utility to get user status based on activity
-const getUserStatus = (lastActivity, isEditing) => {
-  if (isEditing) return 'Editing now';
-  
-  const now = Date.now();
-  const timeDiff = now - lastActivity;
-  
-  if (timeDiff < 30000) return 'Viewing'; // Active in last 30 seconds
-  if (timeDiff < 300000) return 'Idle'; // Active in last 5 minutes
-  return 'Away';
+const LIVE_PROBLEMS = {
+  'signed-out': 'You have been signed out.',
+  'not-allowed': 'You can no longer edit this capsule.',
+  'not-found': 'This capsule does not exist any more.',
+  ended: 'Live editing was turned off.',
+  locked: 'This capsule has been locked.',
+  offline: 'Live editing could not be reached. Check your internet connection.',
 };
 
-// Create a React context to share editor state globally
-export const EditorContext = createContext();
+const liveProblem = (reason) => ({
+  code: reason,
+  message: LIVE_PROBLEMS[reason] ?? LIVE_PROBLEMS.offline,
+  details: {},
+});
+
+const uploadsIn = (editor) =>
+  (editor?.children ?? []).filter(({ url }) => isTemporaryUrl(url) && getUpload(url));
+
+/** Leaves out files that are still uploading: their address only works in this tab. */
+const contentToSave = (editor) => {
+  const uploading = uploadsIn(editor);
+  return editor.children.filter((node) => !uploading.includes(node));
+};
+
+const EditorContext = createContext();
 
 /**
- * EditorProvider component that wraps app parts needing access to the editor state
+ * Opens a capsule and keeps it saved.
+ *
+ * The capsule is loaded once and the editor is built once, after the content is
+ * known. Until then `opening` says what to show instead. Normal editing saves
+ * through the save queue; in live editing the server saves the shared document.
+ *
+ * @param {object} props
+ * @param {string} [props.initialId] - the capsule to open; without it a new one is started
+ * @param {{id: string, name: string}} props.currentUser
+ * @param {(id: string) => void} props.onCreated - called when a new capsule got its id
  */
-export const EditorProvider = ({ 
-  children, 
-  initialId = null, 
-  collaborative = false,
-  websocketUrl = 'ws://localhost:1234',
-  currentUser = null // Pass current user from backend
-}) => {
-  // Collaboration state
-  const [isCollaborative, setIsCollaborative] = useState(collaborative);
-  const [collaborationConnected, setCollaborationConnected] = useState(false);
-  const [collaborators, setCollaborators] = useState([]);
-  const [activities, setActivities] = useState([]);
-  const [cursors, setCursors] = useState(new Map());
-  
-  // Y.js refs for collaboration
-  const yDocRef = useRef(null);
-  const sharedTypeRef = useRef(null);
-  const providerRef = useRef(null);
-  const awarenessRef = useRef(null);
-  
-  // Activity tracking
-  const lastActivityRef = useRef(Date.now());
-  const isEditingRef = useRef(false);
-  const activityTimeoutRef = useRef(null);
-  
-  // Store previous collaborators to track changes
-  const previousCollaboratorsRef = useRef([]);
+export const EditorProvider = ({ children, initialId, currentUser, onCreated }) => {
+  // Everything the save queue needs, always up to date and without re-rendering.
+  const current = useRef({ id: initialId ?? null, revision: 0, title: DEFAULT_TITLE, editor: null, live: null });
+  const [tracker] = useState(createActivityTracker);
+  const recordRef = useRef(null);
+  const onCreatedRef = useRef(onCreated);
+  useEffect(() => {
+    onCreatedRef.current = onCreated;
+  }, [onCreated]);
 
-  // Create a Slate editor instance enhanced with React, History, and optionally Yjs
-  const editor = useMemo(() => {
-    let editorInstance;
-    
-    if (isCollaborative && sharedTypeRef.current) {
-      // Create collaborative editor with Yjs.
-      // withMedia/withShortcuts sit under withReact so they see plain
-      // operations, and Yjs stays closest to the base editor.
-      editorInstance = withReact(
-        withShortcuts(withMedia(withYjs(createEditor(), sharedTypeRef.current)))
-      );
+  // { state: 'loading' } | { state: 'failed', error } | { state: 'ready' }
+  const [opening, setOpening] = useState({ state: initialId ? 'loading' : 'ready' });
+  // The open document. A new key makes React build a fresh editor for it. A new
+  // capsule has nothing to wait for, so it is there from the start.
+  const [doc, setDoc] = useState(() =>
+    initialId ? null : { key: 0, editor: createPlainEditor((...change) => recordRef.current(...change)), initialValue: STARTER_CONTENT }
+  );
+  const [capsuleId, setCapsuleId] = useState(initialId ?? null);
+  const [title, setTitleState] = useState(DEFAULT_TITLE);
+  const [isOwner, setIsOwner] = useState(true);
+  const [isSwitching, setIsSwitching] = useState(false);
+  const [saveStatus, setSaveStatus] = useState({ state: 'new' });
+  const [isOnline, setIsOnline] = useState(false);
+  const [people, setPeople] = useState([]);
+  const [activity, setActivity] = useState([]);
+  const [uploadCount, setUploadCount] = useState(0);
+  // Changes made while live editing was not connected; they are sent later.
+  const unsentRef = useRef(false);
 
-      // Custom normalization to ensure empty editor has initial content
-      const { normalizeNode } = editorInstance;
-      editorInstance.normalizeNode = (entry, options) => {
-        const [node] = entry;
-        if (!Editor.isEditor(node) || node.children.length > 0) {
-          return normalizeNode(entry, options);
-        }
-        Transforms.insertNodes(editorInstance, INITIAL_EDITOR_VALUE, { at: [0] });
-      };
-    } else {
-      // Create standard editor with history
-      editorInstance = withReact(withShortcuts(withMedia(withHistory(createEditor()))));
+  /* ---------------- Activity ---------------- */
+
+  const refreshActivity = useCallback(async () => {
+    const { id } = current.current;
+    if (!id) return;
+    try {
+      setActivity(await loadActivity(id));
+    } catch {
+      // The list is extra information; the next change tries again.
     }
+  }, []);
 
-    return editorInstance;
-  }, [isCollaborative, sharedTypeRef.current]);
+  const sendActivity = useCallback(async () => {
+    const { id, editor } = current.current;
+    if (!id || !editor) return;
+    const entries = tracker.take(editor);
+    if (entries.length === 0) return;
+    try {
+      setActivity(await reportActivity(id, entries));
+    } catch {
+      // Not worth interrupting anyone for.
+    }
+  }, [tracker]);
 
-  // State variables for capsule and editor state
-  const [capsuleId, setCapsuleId] = useState(initialId);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [isModified, setIsModified] = useState(false);
-  const [value, setValue] = useState(INITIAL_EDITOR_VALUE);
-  const [capsuleTitle, setCapsuleTitle] = useState('Untitled Capsule');
-  const [lastSaved, setLastSaved] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  /* ---------------- Saving ---------------- */
 
-  /**
-   * Add activity to the feed
-   */
-  const addActivity = useCallback((user, action, timestamp = Date.now()) => {
-    setActivities(prev => {
-      const newActivity = {
-        id: Date.now() + Math.random(),
-        time: new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        user: user.name,
-        action,
-        timestamp
-      };
-      
-      // Keep only the last 50 activities
-      const updated = [newActivity, ...prev].slice(0, 50);
-      return updated;
-    });
+  const [queue] = useState(() =>
+    createSaveQueue({
+      save: async () => {
+        const { id, revision, editor } = current.current;
+        const content = contentToSave(editor);
+        const title = current.current.title.trim() || DEFAULT_TITLE;
+        if (id) {
+          const saved = await updateCapsule(id, { title, content, revision });
+          current.current.revision = saved.revision;
+        } else {
+          const created = await createCapsule(title, content);
+          Object.assign(current.current, created);
+          setCapsuleId(created.id);
+          onCreatedRef.current(created.id);
+        }
+      },
+      onStatus: setSaveStatus,
+    })
+  );
+
+  const markChanged = useCallback(() => {
+    if (current.current.live) {
+      if (!current.current.isOnline) unsentRef.current = true;
+      setSaveStatus((status) => (status.state === 'unsaved' ? status : { state: 'unsaved' }));
+    } else {
+      queue.changed();
+    }
+  }, [queue]);
+
+  /** Called before each change made in this editor by this person. */
+  const recordChange = useCallback(
+    (editor, op) => {
+      tracker.record(editor, op);
+      // In live editing the content also changes because of others; this is only our own.
+      if (current.current.live) markChanged();
+    },
+    [markChanged, tracker]
+  );
+  useLayoutEffect(() => {
+    recordRef.current = recordChange;
+    current.current.editor ??= doc?.editor ?? null;
+  }, [doc, recordChange]);
+
+  const setTitle = useCallback(
+    (newTitle) => {
+      const { live } = current.current;
+      current.current.title = newTitle;
+      setTitleState(newTitle);
+      tracker.retitled(newTitle);
+      live?.setTitle(newTitle);
+      markChanged();
+    },
+    [markChanged, tracker]
+  );
+
+  /** For the plain editor: its content changed. */
+  const handleContentChange = useCallback(() => {
+    if (!current.current.live) markChanged();
+  }, [markChanged]);
+
+  /* ---------------- Uploads ---------------- */
+
+  useEffect(() => {
+    /** Puts the real address of finished uploads into the capsule. */
+    const placeUploads = () => {
+      const { editor } = current.current;
+      if (!editor) return;
+      uploadsIn(editor).forEach((node) => {
+        const { state, url } = getUpload(node.url);
+        if (state !== 'done') return;
+        withoutUndo(editor, () =>
+          Transforms.setNodes(editor, { url }, { at: [editor.children.indexOf(node)] })
+        );
+      });
+      setUploadCount(uploadsIn(editor).length);
+    };
+    // Also checked now and then: undo can bring back a picture whose upload has finished.
+    const timer = setInterval(placeUploads, 1000);
+    const unsubscribe = subscribeToUploads(placeUploads);
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+    };
+  }, []);
+
+  /* ---------------- Opening ---------------- */
+
+  const attempt = useRef(0);
+
+  const close = useCallback(() => {
+    attempt.current += 1;
+    current.current.live?.leave();
+    current.current.live = null;
+  }, []);
+
+  const show = useCallback((editor, initialValue, isLive = false) => {
+    current.current.editor = editor;
+    setDoc((previous) => ({ key: (previous?.key ?? 0) + 1, editor, initialValue, isLive }));
+    setOpening({ state: 'ready' });
   }, []);
 
   /**
-   * Update user activity status
+   * Loads the saved capsule and shows it. Used when the page opens, and when the
+   * capsule has to be replaced by its newest version.
    */
-  const updateUserActivity = useCallback((isEditing = false) => {
-    lastActivityRef.current = Date.now();
-    isEditingRef.current = isEditing;
-    
-    if (awarenessRef.current && currentUser) {
-      awarenessRef.current.setLocalStateField('user', {
-        ...currentUser,
-        status: getUserStatus(lastActivityRef.current, isEditing),
-        lastActivity: lastActivityRef.current,
-        isEditing,
-        timestamp: Date.now()
-      });
-    }
-    
-    // Clear existing timeout
-    if (activityTimeoutRef.current) {
-      clearTimeout(activityTimeoutRef.current);
-    }
-    
-    // Set timeout to update status to "Idle" after inactivity
-    activityTimeoutRef.current = setTimeout(() => {
-      isEditingRef.current = false;
-      if (awarenessRef.current && currentUser) {
-        awarenessRef.current.setLocalStateField('user', {
-          ...currentUser,
-          status: getUserStatus(lastActivityRef.current, false),
-          lastActivity: lastActivityRef.current,
-          isEditing: false,
-          timestamp: Date.now()
-        });
-      }
-    }, 30000); // 30 seconds of inactivity
-  }, [currentUser]);
+  const open = useCallback(
+    async (id) => {
+      close();
+      const mine = attempt.current;
+      const isStale = () => mine !== attempt.current;
+      let live = null;
 
-  /**
-   * Initialize collaboration setup
-   */
-  const initializeCollaboration = useCallback((roomId) => {
-    if (providerRef.current) return; // Already initialized
-
-    try {
-      const yDoc = new Y.Doc();
-      const sharedDoc = yDoc.get('slate', Y.XmlText);
-      const room = roomId || capsuleId || 'default-room';
-      const yProvider = new WebsocketProvider(websocketUrl, room, yDoc);
-
-      // Save to refs
-      yDocRef.current = yDoc;
-      sharedTypeRef.current = sharedDoc;
-      providerRef.current = yProvider;
-      awarenessRef.current = yProvider.awareness;
-
-      // Connection events
-      yProvider.on('sync', (isSynced) => {
-        setCollaborationConnected(isSynced);
-        console.log('Collaboration sync:', isSynced);
-      });
-
-      yProvider.on('status', (event) => {
-        console.log('Collaboration status:', event.status);
-        setCollaborationConnected(event.status === 'connected');
-      });
-
-      yProvider.on('connection-close', (event) => {
-        console.error('Collaboration connection closed:', event);
-        setCollaborationConnected(false);
-      });
-
-      yProvider.on('connection-error', (event) => {
-        console.error('Collaboration connection error:', event);
-        setCollaborationConnected(false);
-        setError('Collaboration connection failed');
-      });
-
-      // Awareness (cursors, user presence)
-      const awareness = yProvider.awareness;
-      
-      awareness.on('change', () => {
-        const states = Array.from(awareness.getStates().values());
-        const validCollaborators = states.filter(state => state.user);
-        
-        setCollaborators(validCollaborators);
-        
-        // Update cursors for live cursor display
-        const cursorMap = new Map();
-        validCollaborators.forEach((state, index) => {
-          if (state.cursor && state.user) {
-            cursorMap.set(state.user.id || index, {
-              ...state.cursor,
-              user: state.user
-            });
-          }
-        });
-        setCursors(cursorMap);
-        
-        // Track user join/leave activities using ref to avoid dependency issues
-        const currentUserIds = new Set(validCollaborators.map(c => c.user.id));
-        const previousUserIds = new Set(previousCollaboratorsRef.current.map(c => c.user.id));
-        
-        // Check for new users
-        validCollaborators.forEach(collaborator => {
-          if (!previousUserIds.has(collaborator.user.id) && collaborator.user.id !== currentUser?.id) {
-            addActivity(collaborator.user, 'joined the capsule');
-          }
-        });
-        
-        // Check for users who left
-        previousCollaboratorsRef.current.forEach(collaborator => {
-          if (!currentUserIds.has(collaborator.user.id) && collaborator.user.id !== currentUser?.id) {
-            addActivity(collaborator.user, 'left the capsule');
-          }
-        });
-        
-        // Update the ref with current collaborators
-        previousCollaboratorsRef.current = validCollaborators;
-      });
-
-      // Set current user info
-      if (currentUser) {
-        awareness.setLocalStateField('user', {
-          ...currentUser,
-          status: 'Viewing',
-          lastActivity: Date.now(),
-          isEditing: false,
-          timestamp: Date.now()
-        });
-        
-        addActivity(currentUser, 'joined the capsule');
-      }
-
-      console.log('Collaboration initialized for room:', room);
-    } catch (err) {
-      console.error('Failed to initialize collaboration:', err);
-      setError('Failed to start collaborative editing');
-    }
-  }, [capsuleId, websocketUrl, currentUser, addActivity]); // Removed collaborators dependency
-
-  /**
-   * Update cursor position for live cursors
-   */
-  const updateCursorPosition = useCallback((selection) => {
-    if (awarenessRef.current && currentUser && selection) {
-      awarenessRef.current.setLocalStateField('cursor', {
-        anchor: selection.anchor,
-        focus: selection.focus,
-        timestamp: Date.now()
-      });
-    }
-  }, [currentUser]);
-
-  /**
-   * Cleanup collaboration
-   */
-  const cleanupCollaboration = useCallback(() => {
-    if (activityTimeoutRef.current) {
-      clearTimeout(activityTimeoutRef.current);
-    }
-    
-    if (currentUser) {
-      addActivity(currentUser, 'left the capsule');
-    }
-    
-    if (providerRef.current) {
-      providerRef.current.destroy();
-      providerRef.current = null;
-    }
-    if (yDocRef.current) {
-      yDocRef.current.destroy();
-      yDocRef.current = null;
-    }
-    sharedTypeRef.current = null;
-    awarenessRef.current = null;
-    previousCollaboratorsRef.current = [];
-    setCollaborationConnected(false);
-    setCollaborators([]);
-    setCursors(new Map());
-  }, [currentUser, addActivity]);
-
-  /**
-   * Toggle collaboration mode
-   */
-  const toggleCollaboration = useCallback((enable = true, roomId = null) => {
-    if (enable && !isCollaborative) {
-      setIsCollaborative(true);
-      initializeCollaboration(roomId);
-    } else if (!enable && isCollaborative) {
-      setIsCollaborative(false);
-      cleanupCollaboration();
-    }
-  }, [isCollaborative, initializeCollaboration, cleanupCollaboration]);
-
-  /**
-   * Connect/disconnect Yjs editor
-   */
-  useEffect(() => {
-    if (isCollaborative && editor && sharedTypeRef.current) {
-      YjsEditor.connect(editor);
-      return () => {
-        try {
-          YjsEditor.disconnect(editor);
-        } catch (err) {
-          console.warn('Error disconnecting YjsEditor:', err);
-        }
+      const fail = (error) => {
+        if (!isStale()) setOpening({ state: 'failed', error });
       };
-    }
-  }, [editor, isCollaborative]);
 
-  /**
-   * Cleanup on unmount
-   */
-  useEffect(() => {
-    return () => {
-      cleanupCollaboration();
-    };
-  }, [cleanupCollaboration]);
-
-  /**
-   * Save or update the capsule content and title.
-   * Creates a new capsule if no ID exists.
-   */
-  const createOrUpdateCapsule = useCallback(async (forceSave = false) => {
-    if ((forceSave || isModified) && !isSaving) {
       try {
-        setIsSaving(true);
-        setIsLoading(true);
-        
-        // Get current editor content (works for both collaborative and non-collaborative)
-        const currentValue = isCollaborative ? editor.children : value;
-        
-        const newCapsuleId = await saveCapsule(capsuleTitle, currentValue, capsuleId);
+        const capsule = await loadCapsule(id);
+        if (isStale()) return;
 
-        if (newCapsuleId) {
-          setCapsuleId(newCapsuleId);
-          setIsModified(false);
-          setLastSaved(new Date());
-          localStorage.setItem('currentCapsuleId', newCapsuleId);
-          
-          // Add save activity
-          if (currentUser) {
-            addActivity(currentUser, 'saved the capsule');
-          }
-          
-          // If switching to collaborative mode and we have a new capsule ID
-          if (isCollaborative && !collaborationConnected) {
-            initializeCollaboration(newCapsuleId);
-          }
+        Object.assign(current.current, { id, revision: capsule.revision, title: capsule.title });
+        unsentRef.current = false;
+        setTitleState(capsule.title);
+        setIsOwner(capsule.isOwner);
+
+        if (!capsule.isCollab) {
+          setPeople([]);
+          setSaveStatus({ state: 'saved', at: Date.parse(capsule.lastEdited) });
+          show(createPlainEditor(recordChange), capsule.content);
+          refreshActivity();
+          return;
         }
-        return newCapsuleId;
-      } catch (err) {
-        setError(err?.response?.data?.message || 'Error saving capsule');
-        console.error('Error saving capsule:', err);
-        return null;
-      } finally {
-        setIsLoading(false);
-        setIsSaving(false);
-      }
-    }
-    return capsuleId;
-  }, [isModified, capsuleId, capsuleTitle, value, isSaving, isCollaborative, editor, collaborationConnected, initializeCollaboration, currentUser, addActivity]);
 
-  /**
-   * Extract a Google Drive thumbnail URL from a full Google Drive URL.
-   */
-  function getDriveThumbnailUrl(url) {
-    const match = url.match(/\/d\/([^/]+)/) || url.match(/id=([^&]+)/);
-    return match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1600` : url;
-  }
-
-  /**
-   * Load capsule content by ID on initial mount or when ID changes.
-   */
-  useEffect(() => {
-    const loadInitialCapsule = async () => {
-      if (initialId) {
-        try {
-          setIsLoading(true);
-          const data = await loadCapsule(initialId);
-
-          if (data) {
-            setCapsuleTitle(data.title || 'Untitled Capsule');
-
-            const withImageUrlsFixed = data.content.map(item => {
-              if (item.type === 'image') {
-                return { ...item, url: getDriveThumbnailUrl(item.url) };
-              }
-              return item;
-            });
-
-            // Only set value for non-collaborative mode
-            // Collaborative mode will sync content through Yjs
-            if (!isCollaborative) {
-              setValue(withImageUrlsFixed || INITIAL_EDITOR_VALUE);
+        let activityAt;
+        let savedAt;
+        const session = joinLiveSession({
+          capsuleId: id,
+          session: capsule.liveSession,
+          user: currentUser,
+          onOwnChange: recordChange,
+          onConnection: (online) => {
+            current.current.isOnline = online;
+            if (online) unsentRef.current = false;
+            setIsOnline(online);
+          },
+          onPeople: setPeople,
+          onServer: (server) => {
+            if (server.saveFailed) {
+              setSaveStatus({ state: 'failed', error: { code: 'failed', message: 'The server could not save. It keeps trying.' } });
+            } else if (server.savedAt !== savedAt) {
+              savedAt = server.savedAt;
+              setSaveStatus({ state: 'saved', at: savedAt });
             }
-            
-            setCapsuleId(initialId);
-            setLastSaved(new Date());
-            
-            // Add activity for opening capsule
-            if (currentUser) {
-              addActivity(currentUser, 'opened the capsule');
+            if (server.activityAt !== activityAt) {
+              activityAt = server.activityAt;
+              refreshActivity();
             }
-            
-            // Initialize collaboration with the loaded capsule ID
-            if (isCollaborative) {
-              initializeCollaboration(initialId);
-            }
-          }
-        } catch (err) {
-          console.error('Error loading capsule:', err);
-          setError(err?.response?.data?.message || 'Error loading capsule');
-          localStorage.removeItem('currentCapsuleId');
-        } finally {
-          setIsLoading(false);
-        }
+          },
+          onTitle: (newTitle) => {
+            current.current.title = newTitle;
+            setTitleState(newTitle);
+          },
+          onSentAway: (reason) => {
+            if (isStale()) return;
+            if (reason === 'ended') open(id);
+            else if (reason === 'signed-out') {
+              setSaveStatus({ state: 'failed', error: { ...liveProblem(reason), final: true } });
+            } else fail(liveProblem(reason));
+          },
+        });
+        live = session;
+        current.current.live = session; // so that closing the page stops it
+
+        const joined = await session.joined;
+        if (isStale()) return;
+        current.current.live = joined;
+        current.current.title = joined.title;
+        setTitleState(joined.title);
+        setSaveStatus({ state: 'saved', at: Date.parse(capsule.lastEdited) });
+        show(joined.editor, joined.editor.children, true);
+        refreshActivity();
+      } catch (error) {
+        live?.leave();
+        fail(error.code ? error : liveProblem(error.message));
       }
-    };
-
-    if (initialId) {
-      loadInitialCapsule();
-    }
-  }, [initialId, isCollaborative, initializeCollaboration, currentUser, addActivity]);
-
-  // Refs for debouncing
-  const initialCreationTimeoutRef = useRef(null);
-  const autoSaveTimeoutRef = useRef(null);
-
-  /**
-   * Effect to create a new capsule if user modifies content but no capsule ID exists yet.
-   */
-  useEffect(() => {
-    if (isModified && !capsuleId && !isSaving) {
-      if (initialCreationTimeoutRef.current) {
-        clearTimeout(initialCreationTimeoutRef.current);
-      }
-
-      initialCreationTimeoutRef.current = setTimeout(() => {
-        createOrUpdateCapsule(true);
-      }, 500);
-    }
-
-    return () => {
-      if (initialCreationTimeoutRef.current) {
-        clearTimeout(initialCreationTimeoutRef.current);
-      }
-    };
-  }, [isModified, capsuleId, isSaving, createOrUpdateCapsule]);
-
-  /**
-   * Effect to auto-save the capsule 2 seconds after the user stops editing.
-   */
-  useEffect(() => {
-    if (!isModified || !capsuleId || isSaving) return;
-
-    if (autoSaveTimeoutRef.current) {
-      clearTimeout(autoSaveTimeoutRef.current);
-    }
-
-    autoSaveTimeoutRef.current = setTimeout(async () => {
-      try {
-        setIsSaving(true);
-        
-        // Get current content from appropriate source
-        const currentValue = isCollaborative ? editor.children : value;
-        
-        await autoSaveCapsule(capsuleId, capsuleTitle, currentValue);
-        setLastSaved(new Date());
-        setIsModified(false);
-      } catch (err) {
-        console.error('Error auto-saving capsule:', err);
-      } finally {
-        setIsSaving(false);
-      }
-    }, 2000);
-
-    return () => {
-      if (autoSaveTimeoutRef.current) {
-        clearTimeout(autoSaveTimeoutRef.current);
-      }
-    };
-  }, [value, capsuleTitle, capsuleId, isModified, isSaving, isCollaborative, editor]);
-
-  /**
-   * Warn user about unsaved changes
-   */
-  useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      if (isModified) {
-        const message = "You have unsaved changes. Are you sure you want to leave?";
-        e.returnValue = message;
-        return message;
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isModified]);
-
-  /**
-   * Handler for when the editor value changes.
-   */
-  const handleValueChange = useCallback((newValue) => {
-    // In collaborative mode, changes are handled by Yjs
-    if (!isCollaborative) {
-      setValue(newValue);
-    }
-    setIsModified(true);
-    
-    // Update user activity as editing
-    updateUserActivity(true);
-  }, [isCollaborative, updateUserActivity]);
-
-  /**
-   * Handler for when the capsule title changes.
-   */
-  const handleTitleChange = useCallback((newTitle) => {
-    setCapsuleTitle(newTitle);
-    setIsModified(true);
-    
-    // Add activity for title change
-    if (currentUser) {
-      addActivity(currentUser, 'changed the title');
-    }
-    
-    // Update user activity
-    updateUserActivity(true);
-  }, [currentUser, addActivity, updateUserActivity]);
-
-  /**
-   * Handler for selection change (for live cursors)
-   */
-  const handleSelectionChange = useCallback((selection) => {
-    updateCursorPosition(selection);
-    updateUserActivity(false); // Just viewing/navigating
-  }, [updateCursorPosition, updateUserActivity]);
-
-  /**
-   * Manually force a save of the capsule.
-   */
-  const forceSave = useCallback(() => {
-    return createOrUpdateCapsule(true);
-  }, [createOrUpdateCapsule]);
-
-  // Show loading state while collaboration is connecting
-  if (isCollaborative && !collaborationConnected && !error) {
-    return <div className="loading-container">Connecting to collaboration server...</div>;
-  }
-
-  // The context object value that consumers will use
-  const contextValue = {
-    editor,
-    value: isCollaborative ? editor?.children || INITIAL_EDITOR_VALUE : value,
-    setValue: handleValueChange,
-    capsuleTitle,
-    setCapsuleTitle: handleTitleChange,
-    capsuleId,
-    setCapsuleId,
-    isModified,
-    isLoading,
-    isSaving,
-    error,
-    lastSaved,
-    forceSave,
-    // Collaboration-specific
-    isCollaborative,
-    collaborationConnected,
-    collaborators,
-    activities,
-    cursors,
-    toggleCollaboration,
-    updateUserActivity,
-    addActivity,
-    handleSelectionChange,
-    currentUser,
-  };
-
-  return (
-    <EditorContext.Provider value={contextValue}>
-      {children}
-    </EditorContext.Provider>
+    },
+    [close, currentUser, recordChange, refreshActivity, show]
   );
+
+  useEffect(() => {
+    if (initialId) open(initialId);
+    return () => {
+      sendActivity();
+      close();
+      queue.stop();
+    };
+    // Only when the page opens. A new capsule that gets its id stays as it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const reopen = useCallback(() => {
+    setOpening({ state: 'loading' });
+    return open(current.current.id);
+  }, [open]);
+
+  useEffect(() => {
+    const timer = setInterval(sendActivity, ACTIVITY_MS);
+    return () => clearInterval(timer);
+  }, [sendActivity]);
+
+  /* ---------------- Actions ---------------- */
+
+  /** Saves right now. @returns {Promise<string|null>} the capsule's id, or null if it could not be saved */
+  const saveNow = useCallback(async () => {
+    const { live, id } = current.current;
+    if (live) return id;
+    if (!id && !queue.hasUnsaved()) queue.changed(); // a new capsule nobody typed in yet
+    return (await queue.flush()) ? current.current.id : null;
+  }, [queue]);
+
+  const retrySave = useCallback(() => {
+    if (current.current.live) current.current.live.reconnect();
+    else queue.retry();
+  }, [queue]);
+
+  /** After a conflict: drop the changes made here and show the newer version. */
+  const loadNewest = useCallback(() => {
+    queue.discard();
+    return reopen();
+  }, [queue, reopen]);
+
+  /** After a conflict: save the version in this tab over the newer one. */
+  const keepMine = useCallback(async () => {
+    try {
+      const newest = await loadCapsule(current.current.id);
+      current.current.revision = newest.revision;
+      queue.retry();
+    } catch (error) {
+      setSaveStatus({ state: 'failed', error });
+    }
+  }, [queue]);
+
+  /** Turns live editing on or off for everyone. Throws an error with a message when it fails. */
+  const setLive = useCallback(
+    async (on) => {
+      setIsSwitching(true);
+      try {
+        const id = await saveNow();
+        if (!id) throw new Error('The capsule has to be saved first. Please try again.');
+        try {
+          await setCapsuleLive(id, on);
+        } finally {
+          await open(id);
+        }
+      } finally {
+        setIsSwitching(false);
+      }
+    },
+    [open, saveNow]
+  );
+
+  /** Whether leaving now would lose something. */
+  const hasUnsaved = useCallback(
+    () =>
+      uploadsIn(current.current.editor).length > 0 ||
+      (current.current.live ? unsentRef.current : queue.hasUnsaved()),
+    [queue]
+  );
+
+  // Save when the tab goes to the background, and warn before closing it too early.
+  useEffect(() => {
+    const onHidden = () => {
+      if (!document.hidden) return;
+      if (!current.current.live) queue.flush();
+      sendActivity();
+    };
+    const onLeave = (event) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('beforeunload', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('beforeunload', onLeave);
+    };
+  }, [hasUnsaved, queue, sendActivity]);
+
+  const isLive = Boolean(doc?.isLive);
+  const value = useMemo(
+    () => ({
+      opening,
+      doc,
+      editor: doc?.editor,
+      capsuleId,
+      title,
+      setTitle,
+      isOwner,
+      isLive,
+      isOnline,
+      isSwitching,
+      people: isLive ? people : [currentUser],
+      currentUser,
+      activity,
+      saveStatus,
+      uploadCount,
+      handleContentChange,
+      reopen,
+      saveNow,
+      retrySave,
+      loadNewest,
+      keepMine,
+      setLive,
+      hasUnsaved,
+    }),
+    [
+      opening, doc, capsuleId, title, setTitle, isOwner, isLive, isOnline, isSwitching, people, currentUser,
+      activity, saveStatus, uploadCount, handleContentChange, reopen, saveNow, retrySave, loadNewest, keepMine,
+      setLive, hasUnsaved,
+    ]
+  );
+
+  return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
 };
 
 /**

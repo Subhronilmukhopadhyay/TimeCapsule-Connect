@@ -18,6 +18,10 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
+// A connection that drops while idle is replaced by the pool. Without this
+// handler, Node treats it as a crash and stops the whole server.
+pool.on('error', (error) => console.error('PostgreSQL connection lost:', error.message));
+
 pool.connect()
   .then(client => {
     console.log('✅ Connected to PostgreSQL successfully!');

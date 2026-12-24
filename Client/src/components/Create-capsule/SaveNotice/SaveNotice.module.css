@@ -1,0 +1,32 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  padding: 8px 20px;
+  background-color: #fff7e0;
+  border-bottom: 1px solid #ecd9a0;
+  color: #5c4708;
+  font-size: 14px;
+}
+
+.problem {
+  background-color: #fdeeec;
+  border-color: #f0c2bd;
+  color: #8c2a21;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.actions button,
+.actions a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

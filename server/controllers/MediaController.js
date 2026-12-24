@@ -1,113 +1,93 @@
-// server/controllers/uploadController.js
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 import { uploadStreamToDrive } from '../config/googleDrive.js';
+import { refuse } from '../utils/responses.js';
 
+const TMP = path.join('uploads', 'tmp');
+const UPLOAD_ID = /^[A-Za-z0-9-]{8,64}$/;
+const MAX_CHUNKS = 2000;
+const ABANDONED_MS = 24 * 60 * 60 * 1000;
+const SWEEP_MS = 60 * 60 * 1000;
 
-/**
- * Uploads a complete media file to Google Drive
- * @param {import('express').Request} req - Express request object containing `file` (from multer)
- * @param {import('express').Response} res - Express response object
- * @returns {Promise<void>} Sends back `{ url, name }` or an error response
- */
-export const uploadMedia = async (req, res) => {
-  try {
-    const file = req.file;
-    if (!file) return res.status(400).json({ error: 'No file uploaded' });
+fs.mkdirSync(TMP, { recursive: true });
 
-    const { path: filePath, originalname, mimetype } = file;
-    const stream = fs.createReadStream(filePath);
+/** The person's id is part of the name, so nobody can touch someone else's upload. */
+const chunkPath = (userId, uploadId, index) => path.join(TMP, `${userId}-${uploadId}-${index}`);
 
-    const driveUrl = await uploadStreamToDrive(stream, originalname, mimetype);
+const wholeNumber = (value, max) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 0 && number <= max ? number : null;
+};
 
-    // clean up temp file
-    fs.unlinkSync(filePath);
+const removeFiles = (paths) =>
+  Promise.all(paths.map((file) => fs.promises.rm(file, { force: true }).catch(() => {})));
 
-    return res.status(200).json({ url: driveUrl, name: originalname });
-  } catch (error) {
-    console.error('Error uploading media:', error);
-    return res.status(500).json({ error: 'Error uploading media' });
-  }
-};  
-
-// Chunked upload: save each chunk to disk
-defaultChunkFolder();
+async function* readInOrder(paths) {
+  for (const file of paths) yield* fs.createReadStream(file);
+}
 
 /**
- * Saves a single uploaded chunk to the temporary storage
- * @param {import('express').Request} req - Express request object containing chunk `file` and metadata in `body`
- * @param {import('express').Response} res - Express response object
- * @returns {Promise<void>} Sends `{ success: true }` or an error response
+ * Saves a single uploaded chunk to the temporary storage.
+ * POST /media-handle/upload-chunk, with `chunk`, `uploadId` and `index`
  */
 export const uploadChunk = async (req, res) => {
+  const { uploadId } = req.body ?? {};
+  const index = wholeNumber(req.body?.index, MAX_CHUNKS - 1);
+
   try {
-    const { index, uploadId, fileName } = req.body;
-    const chunk = req.file;
-
-    if (!chunk || !uploadId || index === undefined) {
-      return res.status(400).json({ error: 'Missing chunk or metadata' });
+    if (!req.file || !UPLOAD_ID.test(uploadId) || req.body.index === '' || index === null) {
+      if (req.file) await removeFiles([req.file.path]);
+      return refuse(res, 400, 'invalid', 'The file could not be read');
     }
-
-    const chunkPath = path.join('uploads', 'tmp', `${uploadId}-${index}`);
-    fs.renameSync(chunk.path, chunkPath);
+    await fs.promises.rename(req.file.path, chunkPath(req.user.id, uploadId, index));
     res.status(200).json({ success: true });
   } catch (err) {
     console.error('Error saving chunk:', err);
-    res.status(500).json({ error: 'Failed to save chunk' });
+    if (req.file) await removeFiles([req.file.path]);
+    res.status(500).json({ error: 'The file could not be saved. Please try again.' });
   }
 };
 
 /**
- * Finalizes a chunked upload: merges chunks and uploads to Google Drive
- * @param {import('express').Request} req - Express request object with `uploadId`, `fileName`, `totalChunks`
- * @param {import('express').Response} res - Express response object
- * @returns {Promise<void>} Sends `{ url, name }` or an error response
+ * Finalizes a chunked upload: sends the chunks to Google Drive as one file.
+ * POST /media-handle/upload-complete, with `uploadId`, `fileName` and `totalChunks`
  */
 export const completeUpload = async (req, res) => {
+  const { uploadId, fileName } = req.body ?? {};
+  const total = wholeNumber(req.body?.totalChunks, MAX_CHUNKS);
+  if (!UPLOAD_ID.test(uploadId) || !total || typeof fileName !== 'string') {
+    return refuse(res, 400, 'invalid', 'The file could not be read');
+  }
+
+  const name = path.basename(fileName).slice(0, 200) || 'file';
+  const chunks = Array.from({ length: total }, (_, index) => chunkPath(req.user.id, uploadId, index));
+
   try {
-    const { uploadId, fileName, totalChunks } = req.body;
-    const chunkPaths = [];
+    const missing = chunks.findIndex((file) => !fs.existsSync(file));
+    if (missing !== -1) return refuse(res, 400, 'invalid', 'Part of the file is missing. Please try again.');
 
-    for (let i = 0; i < totalChunks; i++) {
-      const chunkPath = path.join('uploads', 'tmp', `${uploadId}-${i}`);
-      if (!fs.existsSync(chunkPath)) {
-        return res.status(400).json({ error: `Missing chunk ${i}` });
-      }
-      chunkPaths.push(chunkPath);
-    }
-
-    const mergedPath = path.join('uploads', 'tmp', `${uploadId}-merged`);
-    const writeStream = fs.createWriteStream(mergedPath);
-
-    for (const chunkPath of chunkPaths) {
-      const data = fs.readFileSync(chunkPath);
-      writeStream.write(data);
-    }
-    writeStream.end();
-
-    writeStream.on('finish', async () => {
-      const readStream = fs.createReadStream(mergedPath);
-      const driveUrl = await uploadStreamToDrive(readStream, fileName);
-
-      [...chunkPaths, mergedPath].forEach(p => fs.unlinkSync(p));
-
-      res.status(200).json({ url: driveUrl, name: fileName });
-    });
-
-    writeStream.on('error', (err) => {
-      console.error('Error merging file:', err);
-      res.status(500).json({ error: 'Failed to finalize upload' });
-    });
+    const url = await uploadStreamToDrive(Readable.from(readInOrder(chunks), { objectMode: false }), name);
+    res.status(200).json({ url, name });
   } catch (err) {
-    console.error('Finalization error:', err);
-    res.status(500).json({ error: 'Failed to complete upload' });
+    console.error('Error storing file:', err);
+    res.status(502).json({ error: 'The file could not be stored. Please try again.' });
+  } finally {
+    await removeFiles(chunks);
   }
 };
 
-/**
- * Ensures the uploads/tmp directory exists for storing chunks
- */
-function defaultChunkFolder() {
-  const tmpPath = path.join('uploads', 'tmp');
-  if (!fs.existsSync(tmpPath)) fs.mkdirSync(tmpPath, { recursive: true });
-}
+/** Removes pieces of uploads that were never finished. */
+const sweep = async () => {
+  try {
+    for (const name of await fs.promises.readdir(TMP)) {
+      const file = path.join(TMP, name);
+      const { mtimeMs } = await fs.promises.stat(file);
+      if (Date.now() - mtimeMs > ABANDONED_MS) await removeFiles([file]);
+    }
+  } catch (err) {
+    console.error('Error cleaning up uploads:', err);
+  }
+};
+sweep();
+setInterval(sweep, SWEEP_MS).unref();
