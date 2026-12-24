@@ -5,6 +5,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Removing a picture, video, audio clip or file from a capsule also moves it to
+  the trash in Google Drive, unless another capsule still uses it. Undo brings
+  it back. Uploads that were never saved are cleaned up after about an hour.
+
 ## [2.0.0] - 2026-12-24
 
 > **Upgrading:** this release changes who may open a capsule and how live

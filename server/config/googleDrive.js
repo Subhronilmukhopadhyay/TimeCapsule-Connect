@@ -93,3 +93,21 @@ export const uploadStreamToDrive = async (fileStream, fileName) => {
     throw new Error('Failed to upload stream file to Google Drive');
   }
 };
+
+/**
+ * Moves an uploaded file to the trash of Google Drive, or back out of it.
+ * Drive empties its trash after 30 days. Files outside the upload folder are
+ * never touched, whatever address a capsule contains.
+ * @param {string} fileId
+ * @param {boolean} trashed
+ */
+export const setTrashedInDrive = async (fileId, trashed) => {
+  try {
+    const { data } = await drive.files.get({ fileId, fields: 'parents,trashed', supportsAllDrives: true });
+    if (!data.parents?.includes(process.env.GOOGLE_DRIVE_FOLDER_ID) || data.trashed === trashed) return;
+    await drive.files.update({ fileId, requestBody: { trashed }, supportsAllDrives: true });
+  } catch (err) {
+    // Already gone for good: nothing left to do.
+    if (Number(err.code ?? err.status) !== 404) throw err;
+  }
+};

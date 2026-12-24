@@ -3,6 +3,7 @@ import http from 'http';
 import express from 'express';
 import { connectDB } from './config/db.js';
 import { startLiveServer } from './live/liveServer.js';
+import { media } from './utils/media.js';
 import unlockScheduler from './utils/unlockScheduler.js';
 import errorHandler from './middleware/errorHandler.js';
 import securityMiddleware from './middleware/security.js';
@@ -20,6 +21,9 @@ connectDB();
 
 //cron-job for every 30 mins to see if locked capsule can be now unlocked
 unlockScheduler();
+
+// Retries moving removed pictures to the trash, and finds uploads that were never saved
+media.start();
 
 // Middleware
 securityMiddleware(app);

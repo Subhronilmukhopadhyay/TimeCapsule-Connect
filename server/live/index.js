@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import Capsule from '../models/capsule.js';
 import LiveDoc from '../models/liveDoc.js';
 import { recordActivity } from '../utils/activityLog.js';
+import { media } from '../utils/media.js';
 import { createRooms } from './rooms.js';
 
 /** Keeps live capsules in MongoDB: the readable content, and the shared document behind it. */
@@ -23,13 +24,16 @@ const store = {
 
   async save(id, { title, content, state }) {
     await LiveDoc.updateOne({ _id: id }, { $set: { state } });
-    await Capsule.updateOne(
+    // Answers with the capsule as it was before this save.
+    const before = await Capsule.findOneAndUpdate(
       { _id: id },
       {
         $set: { title: title.trim() || 'Untitled Capsule', content, lastEdited: new Date() },
         $inc: { revision: 1 },
-      }
-    );
+      },
+      { projection: { content: 1 } }
+    ).lean();
+    if (before) media.contentChanged(before.content, content);
   },
 };
 

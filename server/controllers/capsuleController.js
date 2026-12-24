@@ -5,6 +5,7 @@ import { liveSession, rooms } from '../live/index.js';
 import { cleanEntries, listActivity, recordActivity } from '../utils/activityLog.js';
 import { canEdit, isLocked, isOwner } from '../utils/capsuleAccess.js';
 import { generateTimeCapsuleId } from '../utils/idGenerator.js';
+import { media } from '../utils/media.js';
 import { failed, refuse } from '../utils/responses.js';
 import { findUser } from '../utils/users.js';
 
@@ -106,6 +107,7 @@ export const createCapsule = async (req, res) => {
       content,
       owner: req.user.id,
     });
+    media.contentChanged([], capsule.content);
     await note(capsule._id, req.user.id, { kind: 'created' });
     res.status(201).json({ id: capsule._id, revision: capsule.revision });
   } catch (error) {
@@ -155,6 +157,7 @@ export const updateCapsule = async (req, res) => {
       return refuse(res, 409, 'conflict', 'This capsule was changed in another tab or on another device.');
     }
 
+    if (content !== undefined) media.contentChanged(capsule.content, saved.content);
     res.json({ id: saved._id, revision: saved.revision, lastEdited: saved.lastEdited });
   } catch (error) {
     if (error.name === 'CastError' || error.name === 'ValidationError') {

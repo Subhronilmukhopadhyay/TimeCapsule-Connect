@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Readable } from 'stream';
 import { uploadStreamToDrive } from '../config/googleDrive.js';
+import { media } from '../utils/media.js';
 import { refuse } from '../utils/responses.js';
 
 const TMP = path.join('uploads', 'tmp');
@@ -68,6 +69,7 @@ export const completeUpload = async (req, res) => {
     if (missing !== -1) return refuse(res, 400, 'invalid', 'Part of the file is missing. Please try again.');
 
     const url = await uploadStreamToDrive(Readable.from(readInOrder(chunks), { objectMode: false }), name);
+    await media.uploaded(url);
     res.status(200).json({ url, name });
   } catch (err) {
     console.error('Error storing file:', err);
